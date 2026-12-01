@@ -6,27 +6,33 @@
 <meta name="theme-color" content="#FFC21A">
 <meta name="description" content="Canteiro: orçamentos, gestão de obras, diário de obra, clientes e controle financeiro para profissionais da construção.">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
-<link rel="apple-touch-icon" href="./icons/icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="./icons/icon-512.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Canteiro">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>:root{color-scheme:light}body{margin:0}
-/* Alertas em fluxo normal: cartão compacto, sem altura artificial. */
-.card.alerts-summary, section.card.alerts-summary {
-  display:block !important; position:relative !important; inset:auto !important;
-  height:auto !important; min-height:0 !important; max-height:none !important;
-  flex:0 0 auto !important; flex-grow:0 !important; align-self:stretch !important;
-  justify-self:stretch !important; grid-row:auto !important; grid-column:1 / -1 !important;
-  padding:12px !important; margin:12px 0 !important; overflow:visible !important;
-}
-.card.alerts-summary > * { position:static !important; inset:auto !important; transform:none !important;
-  height:auto !important; min-height:0 !important; max-height:none !important; flex:none !important; }
-.card.alerts-summary > .sechead { display:flex !important; align-items:center !important; justify-content:space-between !important; gap:8px; margin:0 0 8px !important; }
-.card.alerts-summary > .hint { margin:0 0 8px !important; }
-.card.alerts-summary > .alerts { display:flex !important; flex-direction:column !important; gap:8px !important; margin:0 0 8px !important; }
-.card.alerts-summary > .kpi-sub { margin:0 !important; }
-.card.alerts-summary .pill { position:static !important; }
+.pro-report-preview{overflow:auto}
+#proReportPreview .doc{min-width:0;box-shadow:0 4px 18px #00000010}
+#proReportPreview .doc table{width:100%;border-collapse:collapse;font-size:12px}
+#proReportPreview .doc th,#proReportPreview .doc td{border:1px solid #ddd;padding:7px;text-align:left}
+#proReportPreview .doc .r{text-align:right}
+#proReportPreview .doc .db{padding:18px}
+#proReportPreview .doc h1{font-size:22px;margin:10px 0}
+#proReportPreview .doc h2{margin:16px 0 8px}
+#proReportPreview .doc .tot{margin:14px 0}
+
+/* Módulo de equipe e folha */
+.pro-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.pro-kpi{border:1px solid var(--line);border-radius:13px;padding:12px;background:var(--bg);min-width:0}
+.pro-kpi small{display:block;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.pro-kpi b{display:block;font-family:var(--display);font-weight:400;font-size:20px;overflow-wrap:anywhere}
+.pro-kpi em{font-style:normal;color:var(--muted);font-size:11px}
+.pro-kpi.warn b{color:var(--red)}
+.worker-card{border:1px solid var(--line);border-radius:13px;padding:13px;background:var(--panel);display:flex;flex-direction:column;gap:9px}
+.worker-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.worker-actions{display:flex;gap:7px;flex-wrap:wrap}
+@media(max-width:440px){.pro-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -36,6 +42,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Archivo+Black&display=swap">
 <style>
+.photo-grid{display:grid;gap:10px}.photo-grid img{max-height:220px;object-fit:cover}
 /* Layout: coluna única de app de celular, cabeçalho com faixa de obra (amarelo/preto), abas fixas embaixo. */
 :root{
   --bg:#F1EFE9; --panel:#FFFFFF; --ink:#1F2428; --muted:#5E636A; --line:#DDD9CF; --soft:#E9E6DD;
@@ -349,7 +356,7 @@ h3.grp{font-size:14px;margin-top:10px;padding-top:8px;border-top:2px solid var(-
 .alertrow.yellow{border-color:color-mix(in srgb,var(--yellow) 70%,var(--line))}.alertrow.yellow .ai{background:var(--yellow-soft);color:var(--ink)}
 .alertrow.green .ai{background:var(--green-soft);color:var(--green)}
 .alertrow .at{flex:1;min-width:0;display:flex;flex-direction:column}
-.alertrow .at b{font-size:14px;color:#ff4d4f !important}.alertrow.red .at b,.alertrow.yellow .at b,.alertrow.green .at b{color:#ff4d4f !important}.alertrow .at small{font-size:12.5px;color:var(--muted)}
+.alertrow .at b{font-size:14px}.alertrow .at small{font-size:12.5px;color:var(--muted)}
 .alertrow>svg{width:16px;height:16px;color:var(--muted);flex:none}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(min-width:560px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -488,10 +495,9 @@ input[type=month]{width:100%;min-height:44px;padding:9px 11px;border:1.5px solid
 </div></div>
 <main id="main"></main>
 <nav class="tabs" aria-label="Navegação"><div class="tabs-in" id="tabs"></div></nav>
-
 <div id="toastbox" aria-live="polite"></div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./canteiro-supabase.js"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------ catálogo */
@@ -551,7 +557,7 @@ const TIERS={min:{l:'Mínimo',f:.73},justo:{l:'Justo',f:1},premium:{l:'Premium',
 const ADJ=[['torta','Parede torta',10],['alt','Altura acima de 3 m',10],['diag','Piso na diagonal',12],['pressa','Pressa do cliente',15],['peq','Área pequena (até 10 m²)',15],['acesso','Difícil acesso',8]];
 const BSTATUS={aguardando:'Aguardando',aprovado:'Aprovado',recusado:'Recusado'};
 const PSTATUS={planejada:'Planejada',andamento:'Em andamento',pausada:'Pausada',concluida:'Concluída'};
-const ECATS=['Material','Mão de obra','Transporte','Aluguel de equipamento','Outros'];
+const ECATS=['Material','Mão de obra','Transporte','Alimentação','Combustível','Aluguel de equipamento','Ferramentas','Serviços terceirizados','Taxas e impostos','Outros'];
 
 /* ------------------------------------------------------------------ utilidades */
 const $=(s,r=document)=>r.querySelector(s);
@@ -595,16 +601,16 @@ const opt=(v,l,sel)=>`<option value="${esc(v)}"${sel?' selected':''}>${esc(l)}</
 /* ------------------------------------------------------------------ estado */
 const KEY='canteiro:v1';
 let state=null, loaded=false;
-const ui={tab:'home',projectId:null,open:{empresa:true},pk:{open:false,g:0,s:-1,svc:null,qty:'',q:''},preview:false,confirm:null,filter:'todos',f:{},copyText:null,mode:'local'};
+const ui={tab:'home',projectId:null,workerSearch:'',open:{empresa:true},pk:{open:false,g:0,s:-1,svc:null,qty:'',q:''},preview:false,confirm:null,filter:'todos',f:{},copyText:null,mode:'local'};
 ui.bx={view:'hub',mat:{type:'alv',vals:{}},rp:{cat:'todas',bid:null,disc:'5'},cs:{name:'',unit:'m²',base:'',prod:''}};
 
 function newDraft(){const s=state?state.settings:{city:'',uf:'SP',size:'grande'};return{id:uid(),clientId:'',clientName:'',workName:'',art:'',notes:'',city:s.city,uf:s.uf,size:s.size,tier:'justo',lines:[],adj:[],mat:false,matValue:'',editing:null}}
-function newProject(o){return Object.assign({id:uid(),name:'Nova obra',clientId:'',address:'',status:'andamento',contract:'',plannedCost:0,progress:0,tasks:[],issues:[],laborLogs:[],expenses:[],payments:[],accountsPayable:[],accountsReceivable:[],diary:[],stock:[],materialPlan:[],purchases:[],purchaseOrders:[],budgetId:null},o||{})}
+function newProject(o){return Object.assign({id:uid(),name:'Nova obra',clientId:'',address:'',status:'andamento',contract:'',plannedCost:0,progress:0,tasks:[],issues:[],laborLogs:[],workerPayments:[],expenses:[],payments:[],accountsPayable:[],accountsReceivable:[],diary:[],stock:[],materialPlan:[],purchases:[],purchaseOrders:[],budgetId:null},o||{})}
 function defaultState(){
   const now=new Date().toISOString();
   const st={v:1,
     settings:{name:'Seu nome',trade:'Pedreiro',phone:'',city:'',uf:'SP',size:'grande',goal:6000,days:22,validity:15,included:'mão de obra e ajudante',excluded:'material',overrides:{},matPrices:{},custom:[],pu:null,plano:{tipo:'2anos',compra:''},brand:'#1F2428',accent:'#FFC21A',tpl:'solido',logo:null,doc:'',addr:'',bairro:'',cep:'',email:'',site:'',rtName:'',rtTitle:'',rtCouncil:'CREA',rtNum:'',payment:'50% na entrada e 50% na entrega da obra',warranty:'Garantia de 90 dias sobre os serviços executados.',idx:{type:'none',base:'',cur:'',pct:''}},
-    nextNum:1,clients:[{id:'c_ex',name:'Maria S.',phone:'',note:'Cliente de exemplo',ex:true}],budgets:[],projects:[],draft:null};
+    nextNum:1,workers:[],clients:[{id:'c_ex',name:'Maria S.',phone:'',note:'Cliente de exemplo',ex:true}],budgets:[],projects:[],draft:null};
   state=st;
   const d=newDraft();d.ex=true;d.clientId='c_ex';d.workName='Apartamento, reforma geral';
   d.lines=[{id:uid(),svc:'pisoP',name:SVC.pisoP.name,unit:'m²',qty:23,manual:null},{id:uid(),svc:'reb',name:SVC.reb.name,unit:'m²',qty:18,manual:null},{id:uid(),svc:'contra',name:SVC.contra.name,unit:'m²',qty:12,manual:null}];
@@ -619,10 +625,26 @@ function defaultState(){
 }
 function snapshot(){return clone(state)}
 function normalize(s){
-  const d=defaultState();const st=Object.assign({},d,s);st.settings=Object.assign({},d.settings,s.settings||{});st.settings.overrides=st.settings.overrides||{};st.settings.plano=Object.assign({tipo:'2anos',compra:''},st.settings.plano||{});if(!st.settings.matPrices||typeof st.settings.matPrices!=='object')st.settings.matPrices={};if(!Array.isArray(st.settings.custom))st.settings.custom=[];st.settings.idx=Object.assign({},d.settings.idx,(s.settings||{}).idx||{});
-  ['clients','budgets','projects'].forEach(k=>{if(!Array.isArray(st[k]))st[k]=[]});st.projects.forEach(p=>{if(!Array.isArray(p.stock))p.stock=[];if(!Array.isArray(p.materialPlan))p.materialPlan=[];if(!Array.isArray(p.purchases))p.purchases=[];if(!Array.isArray(p.purchaseOrders))p.purchaseOrders=[];if(!Array.isArray(p.diary))p.diary=[];});if(!Array.isArray(st.inventory))st.inventory=[];
-  if(!st.draft)st.draft=newDraft();
-  return st;
+ const d=defaultState(),st=Object.assign({},d,s);
+ st.settings=Object.assign({},d.settings,s.settings||{});st.settings.overrides=st.settings.overrides||{};
+ st.settings.plano=Object.assign({tipo:'2anos',compra:''},st.settings.plano||{});
+ if(!st.settings.matPrices||typeof st.settings.matPrices!=='object')st.settings.matPrices={};
+ if(!Array.isArray(st.settings.custom))st.settings.custom=[];
+ st.settings.idx=Object.assign({},d.settings.idx,(s.settings||{}).idx||{});
+ ['clients','budgets','projects'].forEach(k=>{if(!Array.isArray(st[k]))st[k]=[]});
+ if(!Array.isArray(st.workers))st.workers=[];
+ const wm=new Map();
+ st.workers.forEach(w=>{const o=typeof w==='string'?{id:uid(),name:w}:Object.assign({id:uid()},w||{});const name=String(o.name||'').trim();if(!name)return;const k=norm(name);if(!wm.has(k))wm.set(k,{...o,name,role:o.role||'',phone:o.phone||'',email:o.email||'',document:o.document||'',rate:num(o.rate)||0,active:o.active!==false})});
+ st.projects.forEach(p=>{
+  ['stock','materialPlan','purchases','purchaseOrders','diary','workPhotos','workerPayments'].forEach(k=>{if(!Array.isArray(p[k]))p[k]=[]});
+  (p.expenses||[]).forEach(e=>{const n=e.worker||e.workerName||e.responsible;if(n&&!wm.has(norm(n)))wm.set(norm(n),{id:uid(),name:String(n).trim(),role:'',phone:'',email:'',document:'',rate:0,active:true})});
+  (p.laborLogs||[]).forEach(e=>{const n=e.worker||e.workerName||e.name;if(n&&!wm.has(norm(n)))wm.set(norm(n),{id:uid(),name:String(n).trim(),role:e.role||'',phone:'',email:'',document:'',rate:num(e.rate)||0,active:true})});
+  (p.tasks||[]).forEach(e=>{const n=e.responsible||e.worker||e.workerName;if(n&&!wm.has(norm(n)))wm.set(norm(n),{id:uid(),name:String(n).trim(),role:'',phone:'',email:'',document:'',rate:0,active:true})});
+  (p.issues||[]).forEach(e=>{const n=e.responsible||e.worker;if(n&&!wm.has(norm(n)))wm.set(norm(n),{id:uid(),name:String(n).trim(),role:'',phone:'',email:'',document:'',rate:0,active:true})});
+ });
+ st.workers=[...wm.values()].sort((x,y)=>x.name.localeCompare(y.name,'pt-BR'));
+ st.projects.forEach(p=>{(p.expenses||[]).forEach(e=>{if(!e.worker)e.worker=e.workerName||e.responsible||''});(p.laborLogs||[]).forEach(e=>{if(!e.worker)e.worker=e.workerName||e.name||''});(p.tasks||[]).forEach(e=>{if(!e.responsible)e.responsible=e.worker||e.workerName||''})});
+ if(!Array.isArray(st.inventory))st.inventory=[];if(!st.draft)st.draft=newDraft();return st;
 }
 
 /* ------------------------------------------------------------------ preço e cálculo */
@@ -642,65 +664,59 @@ const daysTxt=d=>{const v=Math.max(.5,Math.round(d*2)/2);return v.toLocaleString
 const clientOf=b=>{const c=state.clients.find(x=>x.id===b.clientId);return c||{name:b.clientName||'',phone:''}};
 
 /* ------------------------------------------------------------------ persistência */
-const store={ref:null};let timer=null,busy=false,dirty=false;
+const store={ref:null,client:null,session:null,org:null};let timer=null,busy=false,dirty=false;
+const SUPABASE_URL='https://snqoepfwbmjohocnsicb.supabase.co';
+const SUPABASE_KEY='sb_publishable_fLr6OROdoOecJN52DIAaxg_qovKbGcV';
 function setStatus(t,err){const el=$('#status');if(el){el.textContent=t;el.className='status'+(err?' err':'')}}
-function save(){if(!loaded)return;dirty=true;clearTimeout(timer);timer=setTimeout(flush,700);setStatus('Salvando…')}
-
-async function flush(){
-  if(busy){timer=setTimeout(flush,300);return}
-  busy=true;
-  dirty=false;
-
-  try{
-    const snap=snapshot();
-    const txt=JSON.stringify(snap);
-
-    if(txt.length>245000){
-      setStatus('Dados no limite. Apague orçamentos antigos.',true);
-    }else{
-      // Mantém uma cópia local de segurança.
-      try{
-        localStorage.setItem(KEY,txt);
-      }catch(e){
-        console.error('Canteiro: não foi possível criar cópia local:',e);
-      }
-
-      const supabaseApp=window.CanteiroSupabase;
-      const org=supabaseApp && supabaseApp.getOrganizacao
-        ? supabaseApp.getOrganizacao()
-        : null;
-
-      if(supabaseApp && org && supabaseApp.salvarDadosOnline){
-        await supabaseApp.salvarDadosOnline(snap);
-        setStatus('Salvo na nuvem');
-      }else if(store.ref){
-        await store.ref.set(snap);
-        setStatus('Salvo na sua conta');
-      }else{
-        setStatus('Cópia local salva; nuvem não conectada',true);
-      }
-    }
-  }catch(e){
-    console.error('Canteiro: erro ao salvar:',e);
-    setStatus('Erro ao salvar na nuvem. Cópia local mantida.',true);
+function save(){if(!loaded)return;dirty=true;clearTimeout(timer);timer=setTimeout(flush,700);setStatus('Salvando na nuvem…')}
+const localDB={db:null};
+function openLocalDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){resolve(null);return}const req=indexedDB.open('canteiro-offline',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('records'))req.result.createObjectStore('records')};req.onsuccess=()=>{localDB.db=req.result;resolve(req.result)};req.onerror=()=>reject(req.error)})}
+function idbGet(key){return new Promise((resolve,reject)=>{if(!localDB.db){resolve(null);return}const r=localDB.db.transaction('records','readonly').objectStore('records').get(key);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error)})}
+function idbSet(key,value){return new Promise((resolve,reject)=>{if(!localDB.db){reject(new Error('IndexedDB indisponível'));return}const tx=localDB.db.transaction('records','readwrite');tx.objectStore('records').put(value,key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error)})}
+function showLogin(message=''){
+  let box=document.getElementById('canteiro-auth');
+  if(!box){box=document.createElement('div');box.id='canteiro-auth';box.innerHTML=`<style>#canteiro-auth{position:fixed;inset:0;z-index:100000;background:#f1efe9;display:grid;place-items:center;padding:20px;font-family:Arial,sans-serif;color:#20252a}#canteiro-auth .auth-card{width:min(100%,390px);background:#fff;border:1px solid #ddd;border-radius:18px;padding:26px;box-shadow:0 12px 40px #0002}#canteiro-auth h1{font-size:28px;margin:0 0 8px}#canteiro-auth p{line-height:1.5;color:#5e636a}#canteiro-auth label{display:block;font-weight:700;margin:15px 0 6px}#canteiro-auth input{width:100%;box-sizing:border-box;padding:13px;border:1px solid #c9c9c9;border-radius:9px;font-size:16px}#canteiro-auth button{width:100%;margin-top:18px;padding:13px;border:0;border-radius:10px;background:#ffc21a;font-size:16px;font-weight:700;cursor:pointer}#canteiro-auth .auth-error{color:#b42318;overflow-wrap:anywhere}</style><form class="auth-card" id="canteiro-auth-form"><h1>Canteiro</h1><p>Entre com seu e-mail e senha para acessar seus dados e obras salvos.</p><label for="canteiro-auth-email">E-mail</label><input id="canteiro-auth-email" type="email" autocomplete="username" required><label for="canteiro-auth-password">Senha</label><input id="canteiro-auth-password" type="password" autocomplete="current-password" required><button id="canteiro-auth-submit" type="submit">Entrar</button><p id="canteiro-auth-error" class="auth-error" role="alert"></p></form>`;document.body.appendChild(box);
+    document.getElementById('canteiro-auth-form').addEventListener('submit',async e=>{e.preventDefault();const btn=document.getElementById('canteiro-auth-submit'),err=document.getElementById('canteiro-auth-error');btn.disabled=true;btn.textContent='Verificando…';err.textContent='';try{const {data,error}=await store.client.auth.signInWithPassword({email:document.getElementById('canteiro-auth-email').value.trim(),password:document.getElementById('canteiro-auth-password').value});if(error)throw error;store.session=data.session;await loadCloudState();box.remove()}catch(ex){err.textContent=ex.message||'Não foi possível entrar.'}finally{btn.disabled=false;btn.textContent='Entrar'}});
   }
-
-  busy=false;
-  if(dirty)flush();
+  const err=document.getElementById('canteiro-auth-error');if(err)err.textContent=message;
 }
-
-async function initStore(){
-  let found=null;
+async function resolveOrganization(){
+  const {data:links,error}=await store.client.from('membros_organizacao').select('organizacao_id, funcao').order('criado_em');
+  if(error)throw error;if(!links||!links.length)throw new Error('Seu usuário não está vinculado a uma organização no Canteiro.');
+  const {data:org,error:orgError}=await store.client.from('organizacoes').select('id,nome').eq('id',links[0].organizacao_id).single();
+  if(orgError)throw orgError;store.org={id:org.id,nome:org.nome,funcao:links[0].funcao};
+}
+async function loadCloudState(){
+  if(!store.session)throw new Error('Faça login para continuar.');
+  await resolveOrganization();
+  const {data,error}=await store.client.from('dados_app').select('dados').eq('organizacao_id',store.org.id).maybeSingle();
+  if(error)throw error;
+  if(data&&data.dados){state=normalize(data.dados);setStatus('Dados carregados da nuvem')}
+  else{
+    let local=null;try{local=await idbGet('main')}catch(e){}if(!local){try{const raw=localStorage.getItem(KEY);if(raw)local=JSON.parse(raw)}catch(e){}}
+    if(local&&local.settings)state=normalize(local);
+    setStatus('Conta conectada · pronto para salvar');
+  }
+  loaded=true;ui.mode='cloud';render();showAccount();
+}
+function showAccount(){
+  let el=document.getElementById('canteiro-account');if(!el){el=document.createElement('div');el.id='canteiro-account';el.style.cssText='position:fixed;z-index:30;right:8px;top:54px;background:#fff;border:1px solid #ddd;border-radius:9px;padding:7px 9px;font:12px Arial;box-shadow:0 2px 8px #0001;display:flex;gap:8px;align-items:center';document.body.appendChild(el)}
+  el.replaceChildren();const label=document.createElement('span');label.textContent=(store.org?.nome||'Conta')+' · '+(store.session?.user?.email||'');const out=document.createElement('button');out.textContent='Sair';out.style.cssText='border:0;background:#eee;border-radius:6px;padding:5px 8px;cursor:pointer';out.onclick=async()=>{if(!confirm('Deseja sair da sua conta?'))return;await store.client.auth.signOut();store.session=null;store.org=null;store.ref=null;loaded=false;el.remove();showLogin()};el.append(label,out);
+}
+async function flush(){
+  if(busy){timer=setTimeout(flush,300);return}busy=true;dirty=false;
   try{
-    if(window.claude&&claude.use){
-      const u=await claude.use('user');const id=u?await u.id():null;const db=await claude.use('db');
-      if(db&&id){store.ref=db.doc('data/users/'+id+'/app/main');const snap=await store.ref.get();if(snap.exists)found=snap.data()}
-    }
-  }catch(e){store.ref=null}
-  if(!store.ref){try{const t=localStorage.getItem(KEY);if(t)found=JSON.parse(t)}catch(e){}}
-  ui.mode=store.ref?'cloud':'local';
-  if(found&&found.settings){state=normalize(found)}
-  loaded=true;setStatus(store.ref?'Salvo na sua conta':'Salvo só neste navegador');render();
+    if(!store.session||!store.org)throw new Error('Sessão expirada. Entre novamente para salvar.');
+    const snap=snapshot();const {error}=await store.client.from('dados_app').upsert({organizacao_id:store.org.id,dados:snap,atualizado_por:store.session.user.id,atualizado_em:new Date().toISOString()},{onConflict:'organizacao_id'});
+    if(error)throw error;try{if(localDB.db)await idbSet('main',snap)}catch(e){}setStatus('Salvo na sua conta');
+  }catch(e){setStatus('Falha ao salvar na nuvem: '+(e.message||'erro desconhecido'),true)}
+  busy=false;if(dirty)flush();
+}
+async function initStore(){
+  try{await openLocalDB()}catch(e){}
+  try{store.client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);const {data,error}=await store.client.auth.getSession();if(error)throw error;store.session=data.session;if(store.session){await loadCloudState();return}}
+  catch(e){showLogin('Não foi possível conectar ao Supabase: '+(e.message||'verifique sua conexão'));setStatus('Falha na conexão',true);return}
+  showLogin();setStatus('Entre para carregar seus dados');
 }
 
 /* ------------------------------------------------------------------ documento do orçamento */
@@ -1109,6 +1125,28 @@ function screenProject(p){
   const done=p.tasks.filter(x=>x.done).length;
   return`<button class="btn sm ghost back" data-a="closeproj">${ic('back')}Obras</button>
   <div class="titlerow"><h1>${esc(p.name)}</h1><span class="pill ${p.status}">${PSTATUS[p.status]}</span></div>
+  <section class="card" id="project-shortcuts"><div class="sechead"><h2>Acessos rápidos da obra</h2><span class="pill">Atalhos</span></div><p class="hint">Entre diretamente nos registros mais usados, sem procurar pelas seções da obra.</p><div class="grid2"><button class="btn primary block" data-a="openprojectdiary" data-id="${p.id}">${ic('book-open')} Diário de obra</button><button class="btn block" data-a="projectjump" data-id="quick-labor">${ic('users')} Equipe e produtividade</button><button class="btn block" data-a="projectjump" data-id="quick-worker-pay">${ic('wallet')} Pagamentos da equipe</button><button class="btn block" data-a="projectjump" data-id="quick-expenses">${ic('wallet')} Gastos e despesas</button><button class="btn block" data-a="projectjump" data-id="quick-tasks">${ic('list-checks')} Tarefas e cronograma</button></div></section>
+  <section class="card" id="quick-expenses"><div class="sechead"><h2>Gastos e despesas</h2><span class="pill">${(p.expenses||[]).length} lançamentos</span></div><p class="hint">Registre aqui os gastos diários da obra. O formulário fica no início para você lançar sem precisar procurar pela página.</p>
+    <div class="grid2"><label class="f"><span>Descrição do gasto</span><input type="text" value="${esc(f.ed||'')}" data-bind="ui.f.ed" placeholder="Ex.: diária, cimento, combustível"></label><label class="f"><span>Valor (R$)</span><input type="number" inputmode="decimal" step="any" min="0" value="${esc(f.ev||'')}" data-bind="ui.f.ev" placeholder="0,00"></label></div>
+    <div class="grid2"><label class="f"><span>Categoria do gasto</span><select data-bind="ui.f.ec">${ECATS.map(c=>opt(c,c,(f.ec||ECATS[0])===c)).join('')}</select></label><label class="f"><span>Trabalhador / favorecido (opcional)</span><input type="text" value="${esc(f.ew||'')}" data-bind="ui.f.ew" list="expenseWorkers" placeholder="Nome de quem recebeu"><datalist id="expenseWorkers">${(state.workers||[]).map(x=>`<option value="${esc(x.name||x)}">`).join('')}</datalist></label></div>
+    <label class="f"><span>Data do lançamento</span><input type="date" value="${esc(f.edate||obToday())}" data-bind="ui.f.edate"></label>
+    <button class="btn primary" data-a="addexp">${ic('plus')}Registrar gasto / despesa</button>
+    <button class="btn sm ghost" data-a="tab" data-id="reportspro">Consultar / exportar despesas em Relatórios</button>
+    <div class="divider" style="margin:18px 0"></div><h3>Últimos lançamentos</h3>
+    ${p.expenses.map(x=>`<div class="mini"><span>${esc(x.desc||'Despesa')}<br><small style="color:var(--muted)">${esc(x.cat)}${x.worker?' · '+esc(x.worker):''} · ${fdate(x.date)}</small></span><span class="v">${brl(num(x.value))}</span><button class="icon-btn" data-a="rmexp" data-id="${x.id}" aria-label="Remover despesa">${ic('trash')}</button></div>`).join('')||'<p class="hint">Nenhuma despesa lançada.</p>'}
+  </section>
+  <section class="card" id="workPhotos"><div class="sechead"><h2>Fotos dos serviços</h2><span class="pill">Antes e depois</span></div><p class="hint">Registre a evolução da obra por serviço, com fotos antes e depois.</p>
+   <label class="f"><span>Serviço / etapa</span><input id="workPhotoTask" type="text" placeholder="Ex.: banheiro — assentamento do piso"></label>
+   <div class="grid2"><label class="f"><span>Foto do antes</span><input id="workPhotoBefore" type="file" accept="image/*" capture="environment"></label><label class="f"><span>Foto do depois</span><input id="workPhotoAfter" type="file" accept="image/*" capture="environment"></label></div>
+   <label class="f"><span>Observação</span><input id="workPhotoNote" type="text" placeholder="Detalhes do serviço (opcional)"></label>
+   <button class="btn primary" data-a="saveworkphotos">Salvar fotos do serviço</button>
+   ${(p.workPhotos||[]).length?`<div class="photo-grid">${(p.workPhotos||[]).map(x=>`<article class="mini" style="display:block"><b>${esc(x.task||'Serviço')}</b><small style="display:block;color:var(--muted)">${fdate(x.date)} · ${esc(x.note||'')}</small><div class="grid2">${x.before?`<div><small>ANTES</small><img src="${x.before}" alt="Antes" style="width:100%;border-radius:9px"></div>`:''}${x.after?`<div><small>DEPOIS</small><img src="${x.after}" alt="Depois" style="width:100%;border-radius:9px"></div>`:''}</div><button class="btn sm ghost" data-a="rmworkphotos" data-id="${x.id}">Excluir registro</button></article>`).join('')}</div>`:'<p class="hint">Nenhuma foto de serviço cadastrada nesta obra.</p>'}
+  </section>
+  <section class="card" style="border-color:var(--yellow);background:linear-gradient(135deg,var(--panel),var(--yellow-soft))">
+    <div class="sechead"><h2>Relatórios Pro</h2><span class="pill">13 documentos</span></div>
+    <p class="hint">Gere relatórios com os dados desta obra, visualize antes de exportar e baixe os arquivos em lote.</p>
+    <button class="btn primary block" data-a="projectreports" data-id="${p.id}">Abrir central de Relatórios Pro</button>
+  </section>
   <div class="tiles"><div class="tile"><span>Contrato</span><b>${brl(t.con)}</b></div><div class="tile"><span>Recebido</span><b>${brl(t.rec)}</b></div><div class="tile"><span>Gasto</span><b>${brl(t.sp)}</b></div><div class="tile ${t.res<0?'neg':'hot'}"><span>Sobrou</span><b>${brl(t.res)}</b></div></div>
   <p class="hint" style="margin-top:-6px">Sobrou é o que você recebeu menos o que gastou. A receber: ${brl(Math.max(0,t.toRec))}.</p>
   ${obProfitHTML(p)}
@@ -1130,14 +1168,18 @@ function screenProject(p){
     <button class="btn primary block" data-a="addtask">${ic('plus')}Incluir tarefa no cronograma</button>
   </section>
   <section class="card" id="quick-labor"><div class="sechead"><h2>Equipe e produtividade</h2><span class="pill">${(p.laborLogs||[]).length} registros</span></div>
-    <p class="hint">Registre a presença da equipe, horas trabalhadas e valor por hora. O custo é calculado automaticamente e fica separado das despesas até você lançar o pagamento/despesa correspondente.</p>
-    ${(()=>{const logs=p.laborLogs||[],hours=logs.reduce((a,x)=>a+num(x.hours),0),cost=logs.reduce((a,x)=>a+num(x.hours)*num(x.rate),0),people=[...new Set(logs.map(x=>(x.worker||'').trim()).filter(Boolean))];return `<div class="tiles"><div class="tile"><span>Horas registradas</span><b>${qtyf(hours)} h</b></div><div class="tile"><span>Custo estimado da equipe</span><b>${brl(cost)}</b></div><div class="tile"><span>Pessoas registradas</span><b>${people.length}</b></div></div>`})()}
-    ${(p.laborLogs||[]).length?(p.laborLogs||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(x=>`<article class="mini"><span><b>${esc(x.worker||'Trabalhador')}</b><br><small style="color:var(--muted)">${esc(x.role||'Equipe')} · ${x.date?obFd(x.date):'Sem data'} · ${qtyf(num(x.hours))} h × ${brl(num(x.rate))}/h</small>${x.work?`<small style="display:block;color:var(--muted)">${esc(x.work)}</small>`:''}</span><span class="v">${brl(num(x.hours)*num(x.rate))}</span><button class="icon-btn" data-a="rmlabor" data-id="${x.id}" aria-label="Remover registro de equipe">${ic('trash')}</button></article>`).join(''):`<div class="empty">Ainda não há horas registradas para esta obra.</div>`}
-    <h3>Registrar jornada ou serviço</h3>
+        <h3>Registrar jornada ou serviço</h3>
     <div class="exec-task-grid"><label class="f"><span>Nome do trabalhador</span><input type="text" value="${esc(f.laborWorker||'')}" data-bind="ui.f.laborWorker" placeholder="Ex.: João Silva"></label><label class="f"><span>Função</span><input type="text" value="${esc(f.laborRole||'')}" data-bind="ui.f.laborRole" placeholder="Ex.: Pedreiro"></label><label class="f"><span>Data</span><input type="date" value="${esc(f.laborDate||obToday())}" data-bind="ui.f.laborDate"></label><label class="f"><span>Horas trabalhadas</span><input type="number" min="0.25" step="0.25" value="${esc(f.laborHours||'8')}" data-bind="ui.f.laborHours" placeholder="8"></label><label class="f"><span>Valor por hora (R$)</span><input type="number" min="0" step="0.01" value="${esc(f.laborRate||'')}" data-bind="ui.f.laborRate" placeholder="Ex.: 25,00"></label></div>
     <label class="f"><span>Serviço realizado / observações</span><input type="text" value="${esc(f.laborWork||'')}" data-bind="ui.f.laborWork" placeholder="Ex.: Assentamento de piso na cozinha"></label>
     <button class="btn primary block" data-a="addlabor">Registrar jornada</button>
+
+     ${workerSearchCard()}
+    <p class="hint">Registre a presença da equipe, horas trabalhadas e valor por hora. O custo é calculado automaticamente e fica separado das despesas até você lançar o pagamento/despesa correspondente.</p>
+    ${(()=>{const logs=p.laborLogs||[],hours=logs.reduce((a,x)=>a+num(x.hours),0),cost=logs.reduce((a,x)=>a+num(x.hours)*num(x.rate),0),people=[...new Set(logs.map(x=>(x.worker||'').trim()).filter(Boolean))];return `<div class="tiles"><div class="tile"><span>Horas registradas</span><b>${qtyf(hours)} h</b></div><div class="tile"><span>Custo estimado da equipe</span><b>${brl(cost)}</b></div><div class="tile"><span>Pessoas registradas</span><b>${people.length}</b></div></div>`})()}
+    ${(p.laborLogs||[]).length?(p.laborLogs||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(x=>`<article class="mini"><span><b>${esc(x.worker||'Trabalhador')}</b><br><small style="color:var(--muted)">${esc(x.role||'Equipe')} · ${x.date?obFd(x.date):'Sem data'} · ${qtyf(num(x.hours))} h × ${brl(num(x.rate))}/h</small>${x.work?`<small style="display:block;color:var(--muted)">${esc(x.work)}</small>`:''}</span><span class="v">${brl(num(x.hours)*num(x.rate))}</span><button class="icon-btn" data-a="rmlabor" data-id="${x.id}" aria-label="Remover registro de equipe">${ic('trash')}</button></article>`).join(''):`<div class="empty">Ainda não há horas registradas para esta obra.</div>`}
+
   </section>
+  ${workerPayrollHTML(p)}
   <section class="card" id="quick-quality"><div class="sechead"><h2>${ic('clipboard-check')} Qualidade e pendências</h2><span class="pill">${(p.issues||[]).filter(x=>x.status!=='resolvida').length} abertas</span></div>
     <p class="hint">Registre defeitos, retrabalho e itens para corrigir antes da entrega. Cada pendência pode ter prioridade, responsável e prazo.</p>
     ${(p.issues||[]).length?(p.issues||[]).slice().sort((a,b)=>(a.status==='resolvida')-(b.status==='resolvida')).map(x=>{const late=x.status!=='resolvida'&&x.due&&x.due<obToday();return `<article class="exec-task${late?' overdue':''}"><div class="exec-task-head"><div style="flex:1"><b>${esc(x.title||'Pendência')}</b><small style="display:block;color:var(--muted)">${esc(x.category||'Geral')} · Prioridade ${esc(x.priority||'Normal')}${late?' · ⚠ Atrasada':''}</small></div><span class="pill ${x.status==='resolvida'?'concluida':late?'atrasada':'andamento'}">${x.status==='resolvida'?'Resolvida':late?'Atrasada':'Aberta'}</span></div>${x.note?`<p class="hint">${esc(x.note)}</p>`:''}<div class="meta">Responsável: ${esc(x.responsible||'Não definido')} · Prazo: ${x.due?obFd(x.due):'Não definido'}</div><div class="row"><button class="btn sm ${x.status==='resolvida'?'ghost':'primary'}" data-a="toggleissue" data-id="${x.id}">${ic(x.status==='resolvida'?'rotate-ccw':'check')} ${x.status==='resolvida'?'Reabrir':'Marcar resolvida'}</button><button class="btn sm ghost" data-a="rmissue" data-id="${x.id}">${ic('trash')} Remover</button></div></article>`}).join(''):`<div class="empty">Nenhuma pendência registrada. Use esta área para acompanhar correções e controle de qualidade.</div>`}
@@ -1147,12 +1189,7 @@ function screenProject(p){
     <label class="f"><span>Observações</span><textarea data-bind="ui.f.issueNote" placeholder="Local, correção necessária, material ou orientação">${esc(f.issueNote||'')}</textarea></label>
     <button class="btn primary block" data-a="addissue">${ic('plus')}Registrar pendência</button>
   </section>
-  <section class="card"><h2>Despesas</h2>
-    ${p.expenses.map(x=>`<div class="mini"><span>${esc(x.desc||'Despesa')}<br><small style="color:var(--muted)">${esc(x.cat)} · ${fdate(x.date)}</small></span><span class="v">${brl(num(x.value))}</span><button class="icon-btn" data-a="rmexp" data-id="${x.id}" aria-label="Remover despesa">${ic('trash')}</button></div>`).join('')||'<p class="hint">Nenhuma despesa lançada.</p>'}
-    <div class="grid2"><label class="f"><span>Descrição</span><input type="text" value="${esc(f.ed||'')}" data-bind="ui.f.ed" placeholder="Ex.: Cimento"></label><label class="f"><span>Valor (R$)</span><input type="number" inputmode="decimal" step="any" min="0" value="${esc(f.ev||'')}" data-bind="ui.f.ev"></label></div>
-    <label class="f"><span>Tipo</span><select data-bind="ui.f.ec">${ECATS.map(c=>opt(c,c,(f.ec||ECATS[0])===c)).join('')}</select></label>
-    <button class="btn" data-a="addexp">${ic('plus')}Lançar despesa</button>
-  </section>
+
   <section class="card"><h2>Recebimentos</h2>
     ${p.payments.map(x=>`<div class="mini"><span>${esc(x.desc||'Pagamento')}<br><small style="color:var(--muted)">${fdate(x.date)}</small></span><span class="v">${brl(num(x.value))}</span><button class="btn sm ghost" data-a="obreceipt" data-id="${x.id}" data-dl>Recibo</button><button class="icon-btn" data-a="rmpay" data-id="${x.id}" aria-label="Remover recebimento">${ic('trash')}</button></div>`).join('')||'<p class="hint">Nenhum pagamento lançado.</p>'}
     <div class="grid2"><label class="f"><span>Descrição</span><input type="text" value="${esc(f.pd||'')}" data-bind="ui.f.pd" placeholder="Ex.: Entrada"></label><label class="f"><span>Valor (R$)</span><input type="number" inputmode="decimal" step="any" min="0" value="${esc(f.pv||'')}" data-bind="ui.f.pv"></label></div>
@@ -1162,6 +1199,77 @@ function screenProject(p){
   ${obDocsHTML(p)}
   <button class="btn ${ui.confirm==='p'+p.id?'danger':'ghost'}" data-a="del" data-kind="p" data-id="${p.id}">${ui.confirm==='p'+p.id?'Confirmar exclusão da obra?':'Excluir obra'}</button>`;
 }
+
+
+/* Módulo de equipe e folha */
+function workerPayrollRows(p){
+ const logs=p.laborLogs||[],pays=p.workerPayments||[];
+ const names=[...new Set([...logs.map(x=>String(x.worker||'').trim()),...pays.map(x=>String(x.worker||'').trim())].filter(Boolean))];
+ return names.map(name=>{
+  const key=name.toLocaleLowerCase('pt-BR'),wl=logs.filter(x=>String(x.worker||'').trim().toLocaleLowerCase('pt-BR')===key),wp=pays.filter(x=>String(x.worker||'').trim().toLocaleLowerCase('pt-BR')===key);
+  const hours=wl.reduce((a,x)=>a+num(x.hours),0),earned=wl.reduce((a,x)=>a+num(x.hours)*num(x.rate),0),paid=wp.reduce((a,x)=>a+num(x.value),0);
+  return{name,role:wl.find(x=>x.role)?.role||'',logs:wl,payments:wp,hours,earned,paid,balance:earned-paid};
+ }).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+}
+
+function workerPayrollHTML(p){
+ const rows=workerPayrollRows(p),f=ui.f,earned=rows.reduce((a,x)=>a+x.earned,0),paid=rows.reduce((a,x)=>a+x.paid,0),balance=earned-paid;
+ return `<section class="card" id="quick-worker-pay"><div class="sechead"><h2>${ic('wallet')} Folha de pagamento da equipe</h2><span class="pill">${rows.length} trabalhadores</span></div>
+ <p class="hint">Controle separado da movimentação de caixa: as horas formam o total devido e os vales/pagamentos reduzem o saldo do trabalhador. Este registro não lança outra despesa nem altera o caixa da obra, evitando duplicidade com gastos já cadastrados.</p>
+ <div class="tiles"><div class="tile"><span>Total devido pelas horas</span><b>${brl(earned)}</b></div><div class="tile"><span>Vales + pagamentos</span><b>${brl(paid)}</b></div><div class="tile ${balance>0?'hot':''}"><span>Saldo a pagar</span><b>${brl(balance)}</b></div></div>
+ <h3>Registrar vale ou pagamento</h3>
+ <div class="exec-task-grid"><label class="f"><span>Trabalhador</span><input type="text" list="workerNames-${p.id}" value="${esc(f.payWorker||'')}" data-bind="ui.f.payWorker" placeholder="Nome do trabalhador"><datalist id="workerNames-${p.id}">${[...new Set([...rows.map(x=>x.name),...(state.workers||[]).map(x=>x.name)])].map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label><label class="f"><span>Tipo de lançamento</span><select data-bind="ui.f.payType">${opt('vale','Vale / adiantamento',(f.payType||'vale')==='vale')}${opt('pagamento','Pagamento de saldo',(f.payType||'vale')==='pagamento')}</select></label><label class="f"><span>Valor (R$)</span><input type="number" min="0.01" step="0.01" value="${esc(f.payValue||'')}" data-bind="ui.f.payValue" placeholder="0,00"></label><label class="f"><span>Data</span><input type="date" value="${esc(f.payDate||obToday())}" data-bind="ui.f.payDate"></label></div>
+ <label class="f"><span>Observação</span><input type="text" value="${esc(f.payNote||'')}" data-bind="ui.f.payNote" placeholder="Ex.: vale semanal, pagamento de sexta-feira"></label>
+ <button class="btn primary block" data-a="addworkerpay">${ic('plus')}Registrar vale / pagamento</button>
+ ${rows.length?rows.map(w=>`<article class="worker"><div class="wk-top"><span class="av">${esc(w.name.split(/\s+/).map(z=>z[0]).slice(0,2).join('').toUpperCase())}</span><span class="wk-n"><b>${esc(w.name)}</b><small>${esc(w.role||'Equipe')} · ${qtyf(w.hours)} horas registradas</small></span><span class="wk-owe"><small>Saldo a pagar</small><b style="color:${w.balance>0?'var(--orange)':w.balance<0?'var(--red)':'var(--green)'}">${brl(w.balance)}</b></span></div><div class="grid3"><div class="tile"><span>Produzido</span><b>${brl(w.earned)}</b></div><div class="tile"><span>Já recebeu</span><b>${brl(w.paid)}</b></div><div class="tile"><span>Horas</span><b>${qtyf(w.hours)} h</b></div></div><div class="row"><button class="btn sm" data-a="workerpaypdf" data-id="${encodeURIComponent(w.name)}">${ic('file-text')} PDF individual</button><button class="btn sm ghost" data-a="workerpaydetail" data-id="${encodeURIComponent(w.name)}">Ver resumo</button></div>${w.payments.length?`<div class="recent">${w.payments.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(x=>`<div class="mini"><span><b>${x.type==='vale'?'Vale / adiantamento':'Pagamento'}</b><small style="display:block;color:var(--muted)">${obFd(x.date)}${x.note?' · '+esc(x.note):''}</small></span><span class="v">${brl(x.value)}</span><button class="icon-btn" data-a="rmworkerpay" data-id="${x.id}" aria-label="Excluir lançamento">${ic('trash')}</button></div>`).join('')}</div>`:''}</article>`).join(''):`<div class="empty">Registre as jornadas da equipe acima. Os trabalhadores aparecerão aqui automaticamente.</div>`}
+ <p class="hint">Cada jornada é calculada pelo valor/hora informado no registro. Vales e pagamentos reduzem o saldo devido sem apagar o histórico de horas.</p></section>`;
+}
+
+function workerPayrollPDF(p,workerName){
+ const w=workerPayrollRows(p).find(x=>x.name.toLocaleLowerCase('pt-BR')===workerName.toLocaleLowerCase('pt-BR'));
+ if(!w){toast('Trabalhador não encontrado');return}
+ const rows=w.logs.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')),pays=w.payments.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+ const html=`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Folha - ${esc(w.name)}</title><style>body{font:13px Arial;color:#222;margin:28px}h1{font-size:22px;margin-bottom:4px}.muted{color:#666}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{border:1px solid #ccc;padding:7px;text-align:left}th{background:#eee}.r{text-align:right}.tot{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}.box{border:1px solid #aaa;padding:12px;min-width:135px}.box b{display:block;font-size:18px;margin-top:5px}.sig{margin-top:60px;display:grid;grid-template-columns:1fr 1fr;gap:50px}.sig div{border-top:1px solid #333;padding-top:6px;text-align:center}@media print{button{display:none}}</style><h1>Espelho de horas e pagamentos</h1><div class="muted">${esc(state.settings.name||'Canteiro')} · Obra: ${esc(p.name)} · Emitido em ${new Date().toLocaleDateString('pt-BR')}</div><h2>${esc(w.name)}</h2><p>Função: ${esc(w.role||'Não informada')}</p><div class="tot"><div class="box">Horas registradas<b>${qtyf(w.hours)} h</b></div><div class="box">Total produzido<b>${brl(w.earned)}</b></div><div class="box">Vales e pagamentos<b>${brl(w.paid)}</b></div><div class="box">Saldo a pagar<b>${brl(w.balance)}</b></div></div><h3>Horas e serviços</h3><table><tr><th>Data</th><th>Serviço</th><th>Horas</th><th>Valor/hora</th><th class="r">Total</th></tr>${rows.map(x=>`<tr><td>${obFd(x.date)||'—'}</td><td>${esc(x.work||'—')}</td><td>${qtyf(x.hours)} h</td><td>${brl(x.rate)}</td><td class="r">${brl(num(x.hours)*num(x.rate))}</td></tr>`).join('')||'<tr><td colspan="5">Sem jornadas.</td></tr>'}</table><h3>Vales e pagamentos realizados</h3><table><tr><th>Data</th><th>Tipo</th><th>Observação</th><th class="r">Valor</th></tr>${pays.map(x=>`<tr><td>${obFd(x.date)||'—'}</td><td>${x.type==='vale'?'Vale / adiantamento':'Pagamento'}</td><td>${esc(x.note||'—')}</td><td class="r">${brl(x.value)}</td></tr>`).join('')||'<tr><td colspan="4">Nenhum pagamento registrado.</td></tr>'}</table><p><b>Saldo final a pagar: ${brl(w.balance)}</b></p><div class="sig"><div>Responsável pela obra</div><div>${esc(w.name)} · Trabalhador</div></div><p class="muted">Relatório gerado com base nos registros cadastrados no aplicativo. Confira os dados antes da assinatura.</p><button onclick="window.print()">Imprimir / Salvar em PDF</button></html>`;
+ const win=window.open('','_blank');if(!win){toast('Permita pop-ups para gerar o PDF');return}win.document.write(html);win.document.close();
+}
+
+function workerGlobalRows(){
+ const names=new Map();
+ (state.workers||[]).forEach(w=>{const k=norm(w.name||'').trim();if(k)names.set(k,{name:w.name,master:w,logs:[],payments:[],projects:new Set()})});
+ state.projects.filter(p=>!p.ex).forEach(p=>{
+  (p.laborLogs||[]).forEach(x=>{const k=norm(x.worker||'').trim();if(!k)return;if(!names.has(k))names.set(k,{name:x.worker,master:null,logs:[],payments:[],projects:new Set()});const r=names.get(k);r.logs.push({...x,project:p.name,projectId:p.id});r.projects.add(p.id)});
+  (p.workerPayments||[]).forEach(x=>{const k=norm(x.worker||'').trim();if(!k)return;if(!names.has(k))names.set(k,{name:x.worker,master:null,logs:[],payments:[],projects:new Set()});const r=names.get(k);r.payments.push({...x,project:p.name,projectId:p.id});r.projects.add(p.id)});
+ });
+ return [...names.values()].map(w=>{w.hours=w.logs.reduce((a,x)=>a+num(x.hours),0);w.earned=w.logs.reduce((a,x)=>a+num(x.hours)*num(x.rate),0);w.paid=w.payments.reduce((a,x)=>a+num(x.value),0);w.balance=w.earned-w.paid;return w}).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+}
+
+function workerGlobalPDF(encodedName){
+ const name=decodeURIComponent(encodedName||''),w=workerGlobalRows().find(x=>norm(x.name)===norm(name));if(!w)return;
+ const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const logs=w.logs.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')),pays=w.payments.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+ const rows=logs.map(x=>`<tr><td>${safe(x.date||'')}</td><td>${safe(x.project||'')}</td><td>${safe(x.work||'Jornada')}</td><td class="r">${qtyf(num(x.hours))}</td><td class="r">${brl(x.rate)}</td><td class="r">${brl(num(x.hours)*num(x.rate))}</td></tr>`).join('');
+ const paid=pays.map(x=>`<tr><td>${safe(x.date||'')}</td><td>${safe(x.project||'')}</td><td>${safe(x.type==='vale'?'Vale / adiantamento':'Pagamento')}</td><td>${safe(x.note||'')}</td><td class="r">${brl(x.value)}</td></tr>`).join('');
+ const win=window.open('','_blank');if(!win){toast('Permita pop-ups para gerar o extrato');return}
+ win.document.write(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Extrato - ${safe(name)}</title><style>body{font:13px Arial;color:#222;margin:25px}header{border-bottom:4px solid #ffc21a;padding-bottom:12px}h1{font-size:22px;margin:0}h2{font-size:15px;margin:24px 0 8px}table{width:100%;border-collapse:collapse;margin:8px 0 18px}th,td{padding:7px;border:1px solid #ddd;text-align:left}th{background:#f1f1f1}.r{text-align:right;white-space:nowrap}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}.card{border:1px solid #ddd;border-radius:8px;padding:12px}.card b{display:block;font-size:20px;margin-top:5px}.muted{color:#666}@media print{button{display:none}}</style><header><h1>${safe(state.settings.name||'Canteiro')} · Extrato de profissional</h1><div class="muted">Gerado em ${new Date().toLocaleDateString('pt-BR')}</div></header><h2>${safe(name)}</h2><div class="muted">${safe(w.master?.role||'Profissional')} · ${w.projects.size} obra(s)</div><div class="cards"><div class="card">Horas registradas<b>${qtyf(w.hours)} h</b></div><div class="card">Total produzido<b>${brl(w.earned)}</b></div><div class="card">Saldo a pagar<b>${brl(w.balance)}</b></div></div><h2>Jornadas e serviços</h2><table><thead><tr><th>Data</th><th>Obra</th><th>Serviço</th><th class="r">Horas</th><th class="r">R$/h</th><th class="r">Total</th></tr></thead><tbody>${rows||'<tr><td colspan="6">Sem jornadas registradas</td></tr>'}</tbody></table><h2>Vales e pagamentos</h2><table><thead><tr><th>Data</th><th>Obra</th><th>Tipo</th><th>Observação</th><th class="r">Valor</th></tr></thead><tbody>${paid||'<tr><td colspan="5">Sem pagamentos registrados</td></tr>'}</tbody></table><div class="cards"><div class="card">Produzido<b>${brl(w.earned)}</b></div><div class="card">Pago<b>${brl(w.paid)}</b></div><div class="card">Saldo<b>${brl(w.balance)}</b></div></div><p class="muted">Documento de conferência baseado nos registros cadastrados no Canteiro. Conferir antes de assinar.</p><p style="margin-top:55px">____________________________________<br>Assinatura do profissional</p><button onclick="print()">Imprimir / Salvar em PDF</button><script>onload=()=>setTimeout(()=>print(),300)<\/script></html>`);win.document.close();
+}
+
+function screenTeam(){
+ const rows=workerGlobalRows(),f=ui.f,edit=(state.workers||[]).find(w=>w.id===ui.workerEditId),earned=rows.reduce((a,w)=>a+w.earned,0),paid=rows.reduce((a,w)=>a+w.paid,0),due=earned-paid;
+ return`<div class="titlerow"><h1>Equipe e folha</h1><span class="pill">Cadastro central</span></div>
+ <p class="hint">Cadastre cada profissional uma única vez e acompanhe horas, valores produzidos, vales, pagamentos e saldo em todas as obras.</p>
+ <div class="pro-kpi-grid"><div class="pro-kpi"><small>Profissionais</small><b>${rows.length}</b><em>Cadastro + lançamentos</em></div><div class="pro-kpi"><small>Horas registradas</small><b>${qtyf(rows.reduce((a,w)=>a+w.hours,0))} h</b><em>Em todas as obras</em></div><div class="pro-kpi"><small>Produzido</small><b>${brl(earned)}</b><em>Horas × valor/hora</em></div><div class="pro-kpi ${due>0?'warn':''}"><small>Saldo a pagar</small><b>${brl(due)}</b><em>Produzido menos vales/pagamentos</em></div></div>
+ <section class="card" id="worker-form"><div class="sechead"><h2>${edit?'Editar profissional':'Cadastrar profissional'}</h2>${edit?'<button class="btn sm ghost" data-a="workereditcancel">Cancelar</button>':''}</div>
+ <div class="grid2"><label class="f"><span>Nome completo</span><input type="text" data-bind="ui.f.workerName" value="${esc(f.workerName||edit?.name||'')}" placeholder="Nome do profissional"></label><label class="f"><span>Função / especialidade</span><input type="text" data-bind="ui.f.workerRole" value="${esc(f.workerRole||edit?.role||'')}" placeholder="Pedreiro, pintor, eletricista"></label><label class="f"><span>Telefone</span><input type="tel" data-bind="ui.f.workerPhone" value="${esc(f.workerPhone||edit?.phone||'')}" placeholder="(00) 00000-0000"></label><label class="f"><span>E-mail</span><input type="text" data-bind="ui.f.workerEmail" value="${esc(f.workerEmail||edit?.email||'')}" placeholder="profissional@email.com"></label><label class="f"><span>CPF (opcional)</span><input type="text" data-bind="ui.f.workerDocument" value="${esc(f.workerDocument||edit?.document||'')}" placeholder="CPF"></label><label class="f"><span>Valor padrão por hora (R$)</span><input type="number" min="0" step="0.01" data-bind="ui.f.workerRate" value="${esc(f.workerRate??edit?.rate??'')}" placeholder="Ex.: 25,00"></label></div>
+ <button class="btn primary block" data-a="workersave">${ic('save')} ${edit?'Salvar alterações':'Adicionar à equipe'}</button><p class="hint">O valor padrão serve como referência ao registrar jornadas; os lançamentos antigos não são alterados.</p></section>
+ <section class="card"><div class="sechead"><h2>Resumo por profissional</h2><span class="pill">${rows.length} pessoas</span></div>
+ ${rows.length?rows.map(w=>`<article class="worker-card"><div class="worker-card-head"><div><b>${esc(w.name)}</b><div class="meta">${esc(w.master?.role||w.logs.find(x=>x.role)?.role||'Função não informada')} · ${w.projects.size} obra(s)</div></div><span class="pill ${w.balance>0?'neg':'concluida'}">${w.balance>0?'A pagar':'Quitado / crédito'} ${brl(w.balance)}</span></div>
+ <div class="grid2"><div class="meta">Horas<br><b>${qtyf(w.hours)} h</b></div><div class="meta">Produzido<br><b>${brl(w.earned)}</b></div><div class="meta">Vales e pagamentos<br><b>${brl(w.paid)}</b></div><div class="meta">Obras<br><b>${w.projects.size}</b></div></div>
+ <div class="worker-actions">${w.master?`<button class="btn sm ghost" data-a="workereditform" data-id="${w.master.id}">Editar cadastro</button>`:`<span class="pill">Cadastro criado pelos lançamentos antigos</span>`}<button class="btn sm yellow" data-a="workerglobalpdf" data-id="${encodeURIComponent(w.name)}">Extrato PDF</button></div>
+ ${w.projects.size?`<div class="recent">${[...w.projects].map(pid=>{const p=state.projects.find(x=>x.id===pid);const pr=workerPayrollRows(p).find(x=>norm(x.name)===norm(w.name));return p&&pr?`<div class="mini"><span><b>${esc(p.name)}</b><small style="display:block;color:var(--muted)">${qtyf(pr.hours)} h · Produzido ${brl(pr.earned)} · Pago ${brl(pr.paid)}</small></span><button class="btn sm" data-a="openprojpay" data-id="${p.id}">Abrir obra</button></div>`:''}).join('')}</div>`:''}</article>`).join(''):'<div class="empty">Cadastre profissionais ou registre jornadas nas obras para montar a folha.</div>'}</section>
+ ${workerSearchCard()}
+ <section class="card"><h2>Como os valores são calculados</h2><p class="hint">Produzido = soma de horas × valor por hora dos registros. Pago = soma dos vales e pagamentos lançados. Saldo = produzido − pago. A folha permanece separada das despesas e do caixa para evitar duplicidade. Se lançar a folha também como despesa financeira, faça isso conscientemente e mantenha o controle de duplicidade.</p></section>`;
+}
+
 function screenClients(){
   return`<div class="titlerow"><h1>Clientes</h1><button class="btn sm yellow" data-a="newclient">${ic('plus')}Novo</button></div>
   ${state.clients.length?state.clients.map(c=>{const n=state.budgets.filter(b=>b.clientId===c.id).length;let p=String(c.phone||'').replace(/\D/g,'');if(p&&p.length<=11)p='55'+p;return`<article class="card item">
@@ -1554,6 +1662,23 @@ function executionDashboardHTML(ps){
  <button class="btn block" data-a="tab" data-id="projects">${ic('hard-hat')} Gerenciar tarefas e cronograma</button></section>`;
 }
 
+
+function workerSearchHTML(query){
+ const q=norm(String(query||'').trim());
+ if(!q)return '<div class="empty">Digite o nome de um trabalhador para localizar horas, tarefas e registros do diário.</div>';
+ const rows=[];
+ for(const p of (state.projects||[]).filter(x=>!x.ex)){
+  for(const x of (p.laborLogs||[])){const worker=String(x.worker||'');if(norm(worker).includes(q))rows.push({type:'Jornada',project:p.name,date:x.date||'',worker,detail:[x.role,x.work].filter(Boolean).join(' · ')||'Serviço não descrito',hours:num(x.hours),value:num(x.hours)*num(x.rate)});}
+  for(const x of (p.tasks||[])){const worker=String(x.responsible||'');if(worker&&norm(worker).includes(q))rows.push({type:'Tarefa',project:p.name,date:x.due||'',worker,detail:x.text||'Tarefa sem descrição',hours:null,status:x.done?'Concluída':(num(x.progress)+'% concluída')});}
+  for(const x of (p.diary||[])){const text=[x.team,x.notes].filter(Boolean).join(' ');if(text&&norm(text).includes(q))rows.push({type:'Diário',project:p.name,date:x.date||'',worker:'Menção no diário',detail:text,hours:null});}
+ }
+ const totalHours=rows.filter(x=>x.type==='Jornada').reduce((a,x)=>a+num(x.hours),0);
+ if(!rows.length)return '<div class="empty">Nenhum registro encontrado para esse nome. Confira a grafia ou tente parte do nome.</div>';
+ return `<div class="tiles"><div class="tile"><span>Registros encontrados</span><b>${rows.length}</b></div><div class="tile"><span>Horas registradas</span><b>${qtyf(totalHours)} h</b></div></div><div class="recent">${rows.sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(x=>`<article class="mini"><span><b>${esc(x.worker)} · ${esc(x.type)}</b><br><small style="color:var(--muted)">${esc(x.project)}${x.date?' · '+esc(x.date):''}</small><small style="display:block;color:var(--muted)">${esc(x.detail)}</small></span><span class="v">${x.type==='Jornada'?qtyf(x.hours)+' h':esc(x.status||'')}</span></article>`).join('')}</div>`;
+}
+function workerSearchCard(){
+ return `<section class="card" id="workerSearchCard"><h2>Buscar trabalhador</h2><p class="hint">Digite o nome ou parte do nome para localizar jornadas, horas, tarefas e menções no diário em todas as obras.</p><input class="search" type="search" data-worker-search placeholder="Ex.: João Silva" value="${esc(ui.workerSearch||'')}" autocomplete="off"><div id="workerSearchResults">${workerSearchHTML(ui.workerSearch||'')}</div></section>`;
+}
 function screenHome(){
  const ps=state.projects.filter(p=>!p.ex);
  const bs=state.budgets.filter(b=>!b.ex);
@@ -1619,8 +1744,13 @@ function screenHome(){
   ${goal>0?`<div class="hero-goal"><div class="hg-row"><span>${ic('target').replace('<svg','<svg style="width:14px;height:14px;vertical-align:-2px;margin-right:4px"')}Meta do mês</span><span><b>${brl(approvedMonth)}</b> de ${brl(goal)}</span></div><div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Meta do mês"><i style="width:${pct}%"></i></div></div>`:''}
   <div class="hero-actions"><button class="btn yellow" data-a="tab" data-id="quote">${ic('plus')}Novo orçamento</button><button class="btn outline" data-a="newproj">${ic('hard-hat')}Nova obra</button></div>
  </section>
+ ${workerSearchCard()}
  <section class="alerts" aria-label="Pendências financeiras e comerciais">${alerts.map(a=>`<button class="alertrow ${a[0]}" data-a="goto" data-id="${a[4]}" data-anchor="${a[5]}"><span class="ai">${ic(a[1])}</span><span class="at"><b>${esc(a[2])}</b><small>${esc(a[3])}</small></span>${ic('chev')}</button>`).join('')}</section>
-
+ <section class="card alerts-summary ${smartAlerts.length?'has-alerts':'no-alerts'}"><div class="sechead"><h2>${ic('bell-ring')} Alertas inteligentes das obras</h2><span class="pill">${smartAlerts.length} ${smartAlerts.length===1?'alerta':'alertas'}</span></div>
+  <p class="hint">Avisos calculados a partir dos prazos, pendências, estoque mínimo e custos registrados. Clique em um alerta para ir direto à atividade relacionada.</p>
+  ${smartAlerts.length?`<div class="alerts">${smartAlerts.map(a=>`<button class="alertrow ${a.tone}" data-a="${a.action}" data-id="${a.id}"><span class="ai">${ic(a.icon)}</span><span class="at"><b>${esc(a.title)}</b><small>${esc(a.detail)}</small></span>${ic('chev')}</button>`).join('')}</div>`:`<div class="empty">${ps.length?'Nenhuma tarefa atrasada, pendência urgente, reposição de estoque ou estouro de custo detectado com os dados cadastrados.':'Cadastre uma obra e informe prazos, pendências, estoque mínimo e custo previsto para ativar os alertas.'}</div>`}
+  <div class="kpi-sub"><div class="kpi"><span class="kh">Tarefas concluídas</span><b>${taskItems.filter(({t})=>t.done||num(t.progress)>=100).length} / ${taskItems.length}</b></div><div class="kpi"><span class="kh">Pendências abertas</span><b>${issueItems.length}</b></div><div class="kpi"><span class="kh">Materiais no mínimo</span><b>${lowStock.length}</b></div></div>
+ </section>
  <section class="card"><h2>O que você deseja fazer?</h2><div class="homegrid">${tiles.map(t=>`<button class="homecard" data-a="goto" data-id="${t[2]}" data-anchor="${t[6]||''}"><span class="hc-top"><span class="homeicon">${ic(t[3])}</span>${t[4]!==''&&t[4]!=null?`<span class="hc-badge ${t[5]||''}">${esc(t[4])}</span>`:''}</span><b>${esc(t[0])}</b><small>${esc(t[1])}</small><span class="homearrow">Abrir ${ic('arrow')}</span></button>`).join('')}</div></section>
  <section class="card"><div class="sechead"><h2>Acesso rápido às tarefas da obra</h2><span class="pill">Escolha a obra ao abrir</span></div>
   <p class="hint">Entre direto na atividade desejada sem precisar procurar dentro do cadastro da obra. Os recursos anteriores continuam disponíveis nos menus e nas telas completas.</p>
@@ -1631,11 +1761,6 @@ function screenHome(){
    <button class="homecard" data-a="quickproject" data-id="diary"><span class="hc-top"><span class="homeicon">${ic('book-open')}</span></span><b>Diário da obra</b><small>Registrar serviços do dia, equipe, clima e fotos</small><span class="homearrow">Escolher obra ${ic('arrow')}</span></button>
    <button class="homecard" data-a="quickproject" data-id="materials"><span class="hc-top"><span class="homeicon">${ic('package')}</span></span><b>Materiais e compras</b><small>Ver necessidade de compras, estoque e pedidos</small><span class="homearrow">Escolher obra ${ic('arrow')}</span></button>
   </div>
- </section>
- <section class="card alerts-summary ${smartAlerts.length?'has-alerts':'no-alerts'}"><div class="sechead"><h2>${ic('bell-ring')} Alertas inteligentes das obras</h2><span class="pill">${smartAlerts.length} ${smartAlerts.length===1?'alerta':'alertas'}</span></div>
-  <p class="hint">Avisos calculados a partir dos prazos, pendências, estoque mínimo e custos registrados. Clique em um alerta para ir direto à atividade relacionada.</p>
-  ${smartAlerts.length?`<div class="alerts">${smartAlerts.map(a=>`<button class="alertrow ${a.tone}" data-a="${a.action}" data-id="${a.id}"><span class="ai">${ic(a.icon)}</span><span class="at"><b>${esc(a.title)}</b><small>${esc(a.detail)}</small></span>${ic('chev')}</button>`).join('')}</div>`:`<div class="empty">${ps.length?'Nenhuma tarefa atrasada, pendência urgente, reposição de estoque ou estouro de custo detectado com os dados cadastrados.':'Cadastre uma obra e informe prazos, pendências, estoque mínimo e custo previsto para ativar os alertas.'}</div>`}
-  <div class="kpi-sub"><div class="kpi"><span class="kh">Tarefas concluídas</span><b>${taskItems.filter(({t})=>t.done||num(t.progress)>=100).length} / ${taskItems.length}</b></div><div class="kpi"><span class="kh">Pendências abertas</span><b>${issueItems.length}</b></div><div class="kpi"><span class="kh">Materiais no mínimo</span><b>${lowStock.length}</b></div></div>
  </section>
  <section class="card"><div class="sechead"><h2>Resumo financeiro</h2><button class="link" data-a="tab" data-id="finance">Ver tudo ${ic('chev')}</button></div>
   <div class="kpis">
@@ -1924,6 +2049,7 @@ function screenManagement(){
  <button class="btn primary block" data-a="diaryadd">Salvar registro do dia</button>
  <div class="divider"></div><h2>Registros anteriores (${entries.length})</h2>
  ${entries.length?entries.map(e=>`<article class="dentry"><div class="de-h"><b>${esc(e.date||'Sem data')} · ${esc(e.weather||'Clima não informado')}</b><button class="btn sm danger" data-a="diarydel" data-id="${e.id}">Excluir</button></div><div class="hint">Equipe: ${esc(e.team||'Não informada')}</div><p>${esc(e.notes||'Sem observações')}</p>${e.photos?.length?`<div class="phgrid">${e.photos.map(src=>`<img src="${src}" alt="Foto do diário" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px">`).join('')}</div>`:''}</article>`).join(''):'<div class="empty">Nenhum registro ainda. Salve o primeiro diário acima.</div>'}
+ ${workerSearchCard()}
  <div class="divider"></div><h2 id="quick-materials">Necessidade de compras</h2><p class="hint">A lista desconta o estoque cadastrado quando o nome e a unidade do material correspondem. Só as estimativas de materiais entram no cálculo; serviços do orçamento não são convertidos automaticamente em materiais.</p>
  ${(p.materialPlan||[]).length?`<div class="bx-rpx">${shoppingNeeds(p).map(m=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(m.name)}</b><div class="meta">Necessário: ${qtyf(m.qty)} ${esc(m.unit)} · Em estoque: ${qtyf(m.available)} ${esc(m.unit)}</div><div class="meta"><b style="color:${m.buy>0?'var(--red)':'var(--green)'}">${m.buy>0?'Comprar '+qtyf(m.buy)+' '+esc(m.unit):'Estoque suficiente'}</b></div></div>`).join('')}</div><button class="btn wa block" data-a="shoppingwa">Enviar necessidade de compras pelo WhatsApp</button><button class="btn ghost block" data-a="shoppingcopy">Copiar necessidade de compras</button>`:`<div class="empty">Gere uma estimativa de materiais abaixo para montar a necessidade de compras e descontar o estoque disponível.</div>`}
  <div class="divider"></div><h2>Calculadora estimativa de materiais</h2><p class="hint">Estimativa preliminar para planejamento, com margem de perda. Não substitui projeto, especificação do fabricante ou conferência do profissional responsável.</p>
@@ -1959,8 +2085,123 @@ function screenManagement(){
  `}</section>`;
 }
 
-const SCREENS={home:screenHome,management:screenManagement,quote:screenQuote,list:screenList,projects:screenProjects,clients:screenClients,finance:screenFinance,settings:screenSettings,bonus:screenBonus};
-const TABS=[['home','Início','house'],['management','Gestão','management'],['quote','Orçar','file-plus'],['list','Propostas','file-text'],['projects','Obras','hard-hat'],['clients','Clientes','users'],['finance','Finanças','wallet'],['settings','Ajustes','settings']];
+
+/* ======================= CANTEIRO V2 · RELATÓRIOS PRO ======================= */
+const PRO_REPORTS=[
+ ['pdf-sintetico','PDF Sintético','Resumo executivo','pdf'],
+ ['pdf-analitico','PDF Analítico','Detalhamento técnico','pdf'],
+ ['excel-sintetico','Excel Sintético','Planilha resumida','excel'],
+ ['excel-analitico','Excel Analítico','Fórmulas de BDI e encargos','excel'],
+ ['cronograma-pdf','Cronograma PDF','Físico-financeiro','pdf'],
+ ['cronograma-excel','Cronograma Excel','Planilha editável','excel'],
+ ['curva-abc-pdf','PDF Curva ABC','Pareto e insight de economia','pdf'],
+ ['curva-abc-excel','Excel Curva ABC','Abas: Resumo, Categorias e Serviços','excel'],
+ ['quantitativo-excel','Quantitativo Excel','Materiais e insumos','excel'],
+ ['quantitativo-pdf','Quantitativo PDF','Materiais e insumos','pdf'],
+ ['sinapi-excel','Excel SINAPI','Códigos e comparativo entre estados','excel'],
+ ['mao-obra-pdf','Mão de Obra (PDF)','Custo por serviço e por m²','pdf'],
+ ['mao-obra-excel','Mão de Obra (Excel)','Planilha editável e custo por m²','excel']
+];
+ui.proReportProject=ui.proReportProject||null;
+ui.proReportType=ui.proReportType||'pdf-sintetico';
+function reportProject(){
+ const id=ui.proReportProject||ui.projectId;
+ return state.projects.find(x=>x.id===id)||state.projects.find(x=>!x.ex)||state.projects[0]||null;
+}
+function reportBudget(p){
+ const b=p&&state.budgets.find(x=>x.id===p.budgetId);
+ return b||null;
+}
+function reportRows(p){
+ const b=reportBudget(p);
+ return (b?.lines||[]).map(l=>({category:l.category||l.group||'Serviços',name:l.name||'Serviço',unit:l.unit||'un',qty:num(l.qty),unitPrice:num(l.unitPrice??l.price??l.manual),total:num(l.total)||num(l.qty)*num(l.unitPrice??l.price??l.manual)}));
+}
+function reportMoney(v){return brl(num(v))}
+function reportSummary(p){
+ const rows=reportRows(p),total=rows.reduce((a,x)=>a+x.total,0),labor=(p?.laborLogs||[]).reduce((a,x)=>a+num(x.hours)*num(x.rate),0);
+ const area=num(p?.area||p?.builtArea||p?.areaM2);
+ return {rows,total,labor,area,perM2:area?total/area:0,client:state.clients.find(c=>c.id===p?.clientId)?.name||'Não informado'};
+}
+function reportTable(rows){
+ return `<table><thead><tr><th>Categoria</th><th>Serviço / item</th><th>Un.</th><th>Qtd.</th><th>Unitário</th><th>Total</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.category)}</td><td>${esc(x.name)}</td><td>${esc(x.unit)}</td><td class="r">${qtyf(x.qty)}</td><td class="r">${reportMoney(x.unitPrice)}</td><td class="r">${reportMoney(x.total)}</td></tr>`).join('')}</tbody></table>`;
+}
+function reportPreviewHTML(p,type){
+ const m=reportSummary(p),name=esc(p?.name||'Obra sem nome'),title=PRO_REPORTS.find(x=>x[0]===type)?.[1]||'Relatório';
+ const tasks=p?.tasks||[],logs=p?.laborLogs||[];
+ let body='';
+ if(type.includes('cronograma')) body=`<h2>Cronograma físico-financeiro</h2>${tasks.length?`<table><tr><th>Atividade</th><th>Responsável</th><th>Prazo</th><th>Avanço</th><th>Previsto</th><th>Real</th></tr>${tasks.map(t=>`<tr><td>${esc(t.text)}</td><td>${esc(t.responsible||'—')}</td><td>${esc(t.due||'—')}</td><td>${t.done?100:num(t.progress)}%</td><td>${reportMoney(t.plannedCost)}</td><td>${reportMoney(t.actualCost)}</td></tr>`).join('')}</table>`:'<p>Sem atividades cadastradas no cronograma.</p>'}`;
+ else if(type.includes('curva-abc')) {
+  const sorted=[...m.rows].sort((a,b)=>b.total-a.total);let acc=0;
+  body=`<h2>Curva ABC — Pareto</h2><table><tr><th>Serviço</th><th>Valor</th><th>% acumulado</th><th>Classe</th></tr>${sorted.map(x=>{acc+=m.total?x.total/m.total*100:0;return `<tr><td>${esc(x.name)}</td><td>${reportMoney(x.total)}</td><td>${acc.toFixed(1)}%</td><td>${acc<=80?'A':acc<=95?'B':'C'}</td></tr>`}).join('')}</table><p><b>Insight de economia:</b> priorize cotação e negociação dos itens classe A, que concentram a maior parcela do custo. A economia potencial depende de cotações reais.</p>`;
+ } else if(type.includes('quantitativo')) body=`<h2>Quantitativo de materiais e serviços</h2>${reportTable(m.rows)}<p>Quantidades derivadas dos itens vinculados ao orçamento desta obra. Insumos não cadastrados não são estimados.</p>`;
+ else if(type.includes('sinapi')) body=`<h2>Referência SINAPI por estado</h2>${reportTable(m.rows)}<p><b>Importante:</b> os códigos SINAPI e preços estaduais não estão preenchidos automaticamente nesta versão, pois exigem a competência mensal e a UF da obra e uma base oficial correspondente. Preencha os campos de código/UF após validar a referência oficial; os valores acima são do orçamento da obra, não preços SINAPI.</p>`;
+ else if(type.includes('mao-obra')) body=`<h2>Mão de obra</h2><p>Horas registradas: ${qtyf(logs.reduce((a,x)=>a+num(x.hours),0))} h · Custo lançado: ${reportMoney(m.labor)}</p><table><tr><th>Profissional</th><th>Função</th><th>Data</th><th>Horas</th><th>R$/h</th><th>Total</th></tr>${logs.map(x=>`<tr><td>${esc(x.worker)}</td><td>${esc(x.role||'—')}</td><td>${esc(x.date||'—')}</td><td>${qtyf(x.hours)}</td><td>${reportMoney(x.rate)}</td><td>${reportMoney(num(x.hours)*num(x.rate))}</td></tr>`).join('')}</table><p>Custo de mão de obra por m²: ${m.area?reportMoney(m.labor/m.area):'Informe a área construída da obra para calcular'}.</p>`;
+ else body=`<h2>${type.includes('sintetico')?'Resumo executivo':'Detalhamento técnico'}</h2>${reportTable(m.rows)}<div class="tot"><b>Valor total do orçamento</b><b>${reportMoney(m.total)}</b></div><p>Contrato: ${reportMoney(p?.contract)} · Cliente: ${esc(m.client)} · Avanço físico: ${num(p?.progress)}%</p>`;
+ if(type==='excel-analitico') body+=`<p>Memória de cálculo: BDI e encargos são parâmetros editáveis na planilha. Fórmula de preço final: custo direto × (1 + BDI) × (1 + encargos).</p>`;
+ return `<article class="doc"><header><div class="dh"><div><div class="nm">CANTEIRO · RELATÓRIOS PRO</div><div class="tr">${title}</div></div><div>${new Date().toLocaleDateString('pt-BR')}</div></div></header><div class="db"><h1>${name}</h1><p>Cliente: ${esc(m.client)} · Endereço: ${esc(p?.address||'Não informado')}</p><div class="tot"><b>Total dos itens</b><b class="v">${reportMoney(m.total)}</b></div>${body}<p class="co">Documento gerado a partir dos registros existentes no Canteiro. Confira os dados antes de utilizar em contratação, medição ou prestação de contas.</p></div></article>`;
+}
+function expenseReportRows(){
+ const scope=ui.expReportScope||'all',worker=ui.expReportWorker||'',cat=ui.expReportCat||'',from=ui.expReportFrom||'',to=ui.expReportTo||'';const out=[];
+ state.projects.filter(p=>!p.ex&&(scope==='all'||p.id===scope)).forEach(p=>(p.expenses||[]).forEach(exp=>{const d=String(exp.date||'').slice(0,10);if(worker&&exp.worker!==worker)return;if(cat&&exp.cat!==cat)return;if(from&&d<from)return;if(to&&d>to)return;out.push({project:p,exp})}));return out.sort((a,b)=>String(b.exp.date||'').localeCompare(String(a.exp.date||'')));
+}
+function expenseReportHTML(){const rows=expenseReportRows(),total=rows.reduce((a,x)=>a+num(x.exp.value),0);return `<h2>Relatório de despesas</h2><p>Gerado em ${new Date().toLocaleString('pt-BR')}</p><p><b>Registros:</b> ${rows.length} · <b>Total:</b> ${brl(total)}</p><table><thead><tr><th>Data</th><th>Obra</th><th>Descrição</th><th>Categoria</th><th>Trabalhador / favorecido</th><th style="text-align:right">Valor</th></tr></thead><tbody>${rows.map(({project,exp})=>`<tr><td>${fdate(exp.date)}</td><td>${esc(project.name)}</td><td>${esc(exp.desc||'Despesa')}</td><td>${esc(exp.cat||'Outros')}</td><td>${esc(exp.worker||'—')}</td><td style="text-align:right">${brl(num(exp.value))}</td></tr>`).join('')}</tbody><tfoot><tr><th colspan="5">TOTAL</th><th style="text-align:right">${brl(total)}</th></tr></tfoot></table>`}
+function exportExpensesPDF(){const w=window.open('','_blank');if(!w){toast('Permita pop-ups para gerar o PDF');return}w.document.write(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Relatório de despesas - Canteiro</title><style>body{font:13px Arial;margin:24px;color:#222}h2{border-bottom:3px solid #ffc21a;padding-bottom:10px}table{width:100%;border-collapse:collapse;margin-top:18px}td,th{border:1px solid #ccc;padding:7px;text-align:left}tfoot{font-weight:bold}@page{size:A4 landscape;margin:12mm}</style>${expenseReportHTML()}<button onclick="print()">Imprimir / Salvar PDF</button></html>`);w.document.close()}
+function exportExpensesXLSX(){const rows=expenseReportRows();const data=[['Data','Obra','Descrição','Categoria','Trabalhador / favorecido','Valor'],...rows.map(({project,exp})=>[String(exp.date||'').slice(0,10),project.name,exp.desc||'Despesa',exp.cat||'Outros',exp.worker||'',num(exp.value)]),[],['','','','','TOTAL',rows.reduce((a,x)=>a+num(x.exp.value),0)]];if(window.XLSX){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(data),'Despesas');XLSX.writeFile(wb,'canteiro-relatorio-despesas.xlsx')}else{const csv=data.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');saveBlob('canteiro-relatorio-despesas.csv','\ufeff'+csv,'Planilha CSV exportada. Abra no Excel.')}}
+function screenReportsPro(){
+ const p=reportProject();const type=ui.proReportType||'pdf-sintetico';
+ return `<div class="titlerow"><h1>Relatórios Pro</h1><span class="pill">V2</span></div>
+ <p class="sub">13 modelos profissionais vinculados às Obras em andamento. Selecione uma obra e um documento para visualizar e exportar.</p>
+ <section class="card"><label class="f"><span>Obra</span><select id="proReportProject">${state.projects.filter(x=>!x.ex).map(x=>opt(x.id,x.name||'Obra sem nome',p?.id===x.id)).join('')}</select></label>
+ <div class="grid2"><div class="tile"><span>Orçamento vinculado</span><b>${p&&reportBudget(p)?'Encontrado':'Não vinculado'}</b></div><div class="tile"><span>Itens disponíveis</span><b>${p?reportRows(p).length:0}</b></div></div></section>
+ <section class="card" id="workerRegistry"><div class="sechead"><h2>Cadastro de trabalhadores</h2><span class="pill">Lista salva</span></div><p class="hint">Cadastre cada trabalhador uma vez. Depois, o nome ficará disponível para selecionar nos lançamentos e nos relatórios.</p><div class="grid2"><label class="f"><span>Nome do trabalhador</span><input id="workerRegisterName" type="text" placeholder="Digite o nome completo" autocomplete="name"></label><div style="display:flex;align-items:end"><button class="btn primary block" data-a="registerworker">Cadastrar trabalhador</button></div></div><div class="mini"><span><b>${(state.workers||[]).length}</b> trabalhador(es) cadastrado(s)</span></div>${(state.workers||[]).length?`<div class="chips">${state.workers.map(x=>`<span class="pill">${esc(x.name||x)}</span>`).join(' ')}</div>`:`<p class="hint">Nenhum trabalhador cadastrado ainda.</p>`}</section>
+ <section class="card" id="expenseReports"><div class="sechead"><h2>Relatório de despesas e gastos</h2><span class="pill">PDF + Excel</span></div>
+ <p class="hint">Consulte os gastos de uma obra ou de todas as obras. Filtre por trabalhador, categoria e período.</p>
+ <label class="f"><span>Escopo</span><select id="expenseReportScope"><option value="all">Todas as obras</option>${state.projects.filter(x=>!x.ex).map(x=>opt(x.id,x.name||'Obra sem nome',ui.expReportScope===x.id)).join('')}</select></label>
+ <div class="grid2"><label class="f"><span>Trabalhador</span><select id="expenseReportWorker"><option value="">Todos</option>${(state.workers||[]).map(x=>opt(x.name||x,x.name||x,ui.expReportWorker===(x.name||x))).join('')}</select></label><label class="f"><span>Categoria</span><select id="expenseReportCat"><option value="">Todas</option>${ECATS.map(x=>opt(x,x,ui.expReportCat===x)).join('')}</select></label></div>
+ <div class="grid2"><label class="f"><span>De</span><input type="date" id="expenseReportFrom" value="${esc(ui.expReportFrom||'')}"></label><label class="f"><span>Até</span><input type="date" id="expenseReportTo" value="${esc(ui.expReportTo||'')}"></label></div>
+ <div class="tiles"><div class="tile"><span>Lançamentos encontrados</span><b id="expenseReportCount">${expenseReportRows().length}</b></div><div class="tile"><span>Total filtrado</span><b id="expenseReportTotal">${brl(expenseReportRows().reduce((a,x)=>a+num(x.exp.value),0))}</b></div></div>
+ <div class="row"><button class="btn primary" data-a="exportexpensespdf">Gerar PDF</button><button class="btn" data-a="exportexpensesxlsx">Exportar Excel</button></div>
+ </section>
+ <section class="card"><h2>Biblioteca de documentos</h2><div class="svcgrid">${PRO_REPORTS.map(r=>`<button class="svc${type===r[0]?' on':''}" data-a="selectproreport" data-id="${r[0]}"><b>${esc(r[1])}</b><small>${esc(r[2])}</small><small>${r[3]==='pdf'?'PDF / impressão':'Excel / XLSX'}</small></button>`).join('')}</div>
+ <div class="row"><button class="btn primary" data-a="exportproreport">Exportar selecionado</button><button class="btn" data-a="exportprozip">Baixar pacote ZIP</button></div>
+ <p class="hint">PDF: abre a prévia de impressão para salvar como PDF. Excel: baixa arquivo XLSX. ZIP: reúne os 13 documentos. SINAPI requer UF e competência oficiais; não são inventados códigos ou preços.</p></section>
+ <section class="card"><div class="sechead"><h2>Pré-visualização ao vivo</h2><span class="pill">${esc(PRO_REPORTS.find(x=>x[0]===type)?.[1]||'Documento')}</span></div><div id="proReportPreview">${p?reportPreviewHTML(p,type):'<div class="empty">Cadastre uma obra para começar.</div>'}</div></section>`;
+}
+function excelWorkbook(p,type){
+ const m=reportSummary(p),rows=m.rows;
+ const aoa=[['Canteiro · '+(PRO_REPORTS.find(x=>x[0]===type)?.[1]||'Relatório')],['Obra',p.name||''],['Cliente',m.client],[],['Categoria','Serviço','Unidade','Quantidade','Preço unitário','Total']];
+ rows.forEach((x,i)=>aoa.push([x.category,x.name,x.unit,x.qty,x.unitPrice,type==='excel-analitico'?{f:`D${i+6}*E${i+6}*(1+$H$2)*(1+$H$3)`}:x.total]));
+ if(type==='excel-analitico'){aoa.push([],['Parâmetros BDI e encargos'],['BDI',0.2],['Encargos',0.0],['Total com BDI e encargos',{f:`SUM(F6:F${Math.max(6,rows.length+5)})`}]);}
+ const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(aoa);XLSX.utils.book_append_sheet(wb,ws,'Resumo');
+ if(type==='curva-abc-excel'){
+  const sorted=[...rows].sort((a,b)=>b.total-a.total);let acc=0;
+  const abc=[['Serviço','Valor','% individual','% acumulado','Classe']];
+  sorted.forEach(x=>{acc+=m.total?x.total/m.total:0;abc.push([x.name,x.total,m.total?x.total/m.total:0,acc,acc<=.8?'A':acc<=.95?'B':'C'])});
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(abc),'Serviços');
+  const cats={};rows.forEach(x=>cats[x.category]=(cats[x.category]||0)+x.total);
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Categoria','Total'],...Object.entries(cats)]),'Categorias');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Total orçamento','% Classe A','Insight'],[m.total,0.8,'Priorizar cotação e negociação dos itens classe A']]),'Resumo ABC');
+ }
+ if(type==='cronograma-excel')XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Atividade','Responsável','Prazo','Avanço','Previsto','Real'],...(p.tasks||[]).map(t=>[t.text,t.responsible||'',t.due||'',t.done?100:num(t.progress),num(t.plannedCost),num(t.actualCost)])]),'Cronograma');
+ if(type==='sinapi-excel')XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Código SINAPI','UF','Competência','Descrição','Unidade','Preço de referência','Preço orçamento'],...rows.map(x=>['','','',x.name,x.unit,'',x.unitPrice])]),'SINAPI - preencher');
+ if(type.includes('mao-obra'))XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Profissional','Função','Data','Horas','R$/h','Total'],...(p.laborLogs||[]).map(x=>[x.worker,x.role||'',x.date||'',num(x.hours),num(x.rate),{f:`D${(p.laborLogs||[]).indexOf(x)+2}*E${(p.laborLogs||[]).indexOf(x)+2}`}]),[],['Área (m²)',m.area],['Custo total mão de obra',m.labor],['Custo por m²',m.area?m.labor/m.area:'']]),'Mão de obra');
+ if(type.includes('quantitativo'))XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Material / serviço','Unidade','Quantidade'],...rows.map(x=>[x.name,x.unit,x.qty])]),'Quantitativo');
+ return wb;
+}
+function safeFile(s){return String(s||'obra').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'obra'}
+async function exportOnePro(p,type){
+ const def=PRO_REPORTS.find(x=>x[0]===type);if(!p||!def){toast('Selecione uma obra');return}
+ const base='canteiro-'+safeFile(p.name)+'-'+type;
+ if(def[3]==='pdf'){
+  const w=window.open('','_blank');if(!w){toast('Permita pop-ups para gerar o PDF');return}
+  w.document.write(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>${def[1]}</title><style>body{font:13px Arial;margin:24px;color:#222}table{width:100%;border-collapse:collapse;margin:16px 0}td,th{border:1px solid #ccc;padding:6px;text-align:left}.r{text-align:right}.dh{background:#222;color:white;padding:16px}.tot{padding:12px;border:2px solid #222;display:flex;justify-content:space-between}h1{font-size:22px}@media print{button{display:none}}</style>${reportPreviewHTML(p,type)}<button onclick="print()">Imprimir / Salvar PDF</button></html>`);w.document.close();return;
+ }
+ if(!window.XLSX){toast('Biblioteca Excel indisponível. Verifique a conexão.');return}
+ XLSX.writeFile(excelWorkbook(p,type),base+'.xlsx');toast('Planilha exportada.');
+}
+
+const SCREENS={home:screenHome,management:screenManagement,quote:screenQuote,list:screenList,projects:screenProjects,team:screenTeam,clients:screenClients,finance:screenFinance,settings:screenSettings,bonus:screenBonus,reportspro:screenReportsPro};
+const TABS=[['home','Início','house'],['management','Gestão','management'],['quote','Orçar','file-plus'],['list','Propostas','file-text'],['projects','Obras','hard-hat'],['team','Equipe','users'],['clients','Clientes','users'],['finance','Finanças','wallet'],['settings','Ajustes','settings'],['reportspro','Relatórios Pro','file-text']];
 
 function render(){
   if(!state)return;
@@ -2034,6 +2275,8 @@ const ACT={
     if(ps.length>1){const menu=ps.map((x,i)=>`${i+1}. ${x.name||'Obra sem nome'} — previsto ${brl(x.plannedCost)}, gasto ${brl(projTotals(x).sp)}`).join('\n');const answer=prompt('Qual obra deseja revisar? Digite o número:\n\n'+menu,'1');if(answer===null)return;const index=Number(String(answer).trim());if(!Number.isInteger(index)||index<1||index>ps.length){toast('Número de obra inválido');return}p=ps[index-1]}
     ACT.openproj(p.id);
   },
+  openprojectdiary(id){ui.managePid=id;ui.tab='management';render();save();window.scrollTo(0,0);requestAnimationFrame(()=>{const target=document.getElementById('quick-diary');if(target)target.scrollIntoView({behavior:'smooth',block:'start'})})},
+  projectjump(id){const target=document.getElementById(id);if(target)target.scrollIntoView({behavior:'smooth',block:'start'});else toast('Seção não encontrada')},
   quickproject(id){
     const projects=state.projects.filter(p=>!p.ex);
     if(!projects.length){toast('Cadastre uma obra antes de usar o acesso rápido');return}
@@ -2208,18 +2451,42 @@ const ACT={
     const p=newProject({name:b.workName||clientOf(b).name||'Nova obra',clientId:b.clientId,contract:b.total,budgetId:b.id,address:'',ex:b.ex||undefined,
       tasks:b.lines.map(l=>({id:uid(),text:`${l.name} (${qtyf(num(l.qty))} ${l.unit})`,done:false}))});
     state.projects.unshift(p);ui.tab='projects';ui.projectId=p.id;render();save();toast('Obra criada com as tarefas do orçamento');window.scrollTo(0,0)},
+  projectreports(id){ui.projectId=id;ui.proReportProject=id;ui.proReportType='pdf-sintetico';ui.tab='reportspro';render();window.scrollTo(0,0)},
+  selectproreport(id){ui.proReportType=id;render()},
+  exportproreport(){const p=reportProject();exportOnePro(p,ui.proReportType||'pdf-sintetico')},
+  registerworker(){const el=$('#workerRegisterName');const name=(el?.value||'').trim().replace(/\s+/g,' ');if(!name){toast('Digite o nome do trabalhador');el?.focus();return}if(!Array.isArray(state.workers))state.workers=[];if(state.workers.some(x=>norm(x.name||x)===norm(name))){toast('Este trabalhador já está cadastrado');return}state.workers.push({id:uid(),name,role:'',phone:'',email:'',document:'',rate:0,active:true});state.workers.sort((a,b)=>(a.name||'').localeCompare(b.name||'','pt-BR'));ui.expReportWorker=name;save();render();toast('Trabalhador cadastrado e disponível nos relatórios')},
+  workersave(){const name=String(ui.f.workerName||'').trim();if(!name){toast('Informe o nome do profissional');return}const payload={name,role:String(ui.f.workerRole||'').trim(),phone:String(ui.f.workerPhone||'').trim(),email:String(ui.f.workerEmail||'').trim(),document:String(ui.f.workerDocument||'').trim(),rate:Math.max(0,num(ui.f.workerRate)),active:true};let w=(state.workers||[]).find(x=>x.id===ui.workerEditId);if(w)Object.assign(w,payload);else{if((state.workers||[]).some(x=>norm(x.name)===norm(name))){toast('Este profissional já está cadastrado');return}state.workers.push({id:uid(),...payload})}['workerName','workerRole','workerPhone','workerEmail','workerDocument','workerRate'].forEach(k=>delete ui.f[k]);ui.workerEditId=null;save();render();toast('Cadastro da equipe salvo')},
+  workereditform(id){const w=(state.workers||[]).find(x=>x.id===id);if(!w)return;ui.tab='team';ui.workerEditId=id;ui.f.workerName=w.name||'';ui.f.workerRole=w.role||'';ui.f.workerPhone=w.phone||'';ui.f.workerEmail=w.email||'';ui.f.workerDocument=w.document||'';ui.f.workerRate=w.rate||'';render();requestAnimationFrame(()=>document.getElementById('worker-form')?.scrollIntoView({behavior:'smooth',block:'start'}))},
+  workereditcancel(){ui.workerEditId=null;['workerName','workerRole','workerPhone','workerEmail','workerDocument','workerRate'].forEach(k=>delete ui.f[k]);render()},
+  workerremove(id){const w=(state.workers||[]).find(x=>x.id===id);if(!w)return;if(!confirm('Excluir '+w.name+' do cadastro fixo? Os registros antigos nas obras serão preservados.'))return;state.workers=state.workers.filter(x=>x.id!==id);save();render()},
+  addworkerpay(){const p=findIn(state.projects,ui.projectId),worker=(ui.f.payWorker||'').trim(),value=num(ui.f.payValue);if(!p)return;if(!worker){toast('Informe o trabalhador');return}if(value<=0){toast('Informe um valor maior que zero');return}if(!Array.isArray(p.workerPayments))p.workerPayments=[];p.workerPayments.unshift({id:uid(),worker,type:ui.f.payType||'vale',value,date:ui.f.payDate||obToday(),note:(ui.f.payNote||'').trim(),createdAt:new Date().toISOString()});['payWorker','payValue','payDate','payNote'].forEach(k=>delete ui.f[k]);render();save();toast('Lançamento de pagamento registrado')},
+  rmworkerpay(id){const p=findIn(state.projects,ui.projectId);if(!p)return;if(!confirm('Excluir este lançamento de vale/pagamento?'))return;p.workerPayments=(p.workerPayments||[]).filter(x=>x.id!==id);render();save()},
+  workerpaydetail(id){const p=findIn(state.projects,ui.projectId);if(!p)return;const name=decodeURIComponent(id),w=workerPayrollRows(p).find(x=>x.name===name);if(w)toast(name+': '+qtyf(w.hours)+' h · produzido '+brl(w.earned)+' · pago '+brl(w.paid)+' · saldo '+brl(w.balance))},
+  workerpaypdf(id){const p=findIn(state.projects,ui.projectId);if(p)workerPayrollPDF(p,decodeURIComponent(id))},
+  workerglobalpdf(id){workerGlobalPDF(id)},
+  openprojpay(id){ui.tab='projects';ui.projectId=id;ui.f={};render();window.scrollTo(0,0);setTimeout(()=>document.getElementById('quick-worker-pay')?.scrollIntoView({behavior:'smooth',block:'start'}),80)},
+  exportexpensespdf(){exportExpensesPDF()},
+  exportexpensesxlsx(){exportExpensesXLSX()},
+  async exportprozip(){const p=reportProject();if(!p){toast('Cadastre uma obra primeiro');return}if(!window.JSZip||!window.XLSX){toast('Bibliotecas de exportação indisponíveis. Verifique a conexão.');return}
+    const zip=new JSZip(),folder=zip.folder('Canteiro-Relatorios-Pro-'+safeFile(p.name));
+    for(const r of PRO_REPORTS){if(r[3]==='pdf'){folder.file(r[0]+'.html',`<!doctype html><meta charset="utf-8"><style>body{font:13px Arial;margin:24px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px}</style>${reportPreviewHTML(p,r[0])}`)}else{const wb=excelWorkbook(p,r[0]),data=XLSX.write(wb,{bookType:'xlsx',type:'array'});folder.file(r[0]+'.xlsx',data)}}
+    folder.file('LEIA-ME.txt','Pacote Canteiro Relatórios Pro. Os relatórios PDF foram incluídos como HTML pronto para imprimir/salvar em PDF. Abra cada HTML e use Imprimir > Salvar como PDF. Dados SINAPI precisam ser preenchidos/validados com a tabela oficial da UF e competência da obra.');
+    const blob=await zip.generateAsync({type:'blob'});await saveBlob('canteiro-relatorios-pro-'+safeFile(p.name)+'.zip',blob,'Pacote ZIP gerado.');
+  },
   openproj(id){ui.tab='projects';ui.projectId=id;ui.f={};render();window.scrollTo(0,0)},
   closeproj(){ui.projectId=null;ui.f={};render()},
   newproj(){const p=newProject();state.projects.unshift(p);ui.tab='projects';ui.projectId=p.id;ui.f={};render();save()},
   tgtask(id){const p=findIn(state.projects,ui.projectId);const t=p&&findIn(p.tasks,id);if(t){t.done=!t.done;t.progress=t.done?100:Math.min(95,Math.max(0,num(t.progress)));const n=p.tasks.length;if(n){p.progress=Math.round(p.tasks.reduce((a,x)=>a+(x.done?100:Math.max(0,Math.min(100,num(x.progress)))),0)/n/5)*5}render();save()}},
   rmtask(id){const p=findIn(state.projects,ui.projectId);p.tasks=p.tasks.filter(x=>x.id!==id);render();save()},
   addtask(){const p=findIn(state.projects,ui.projectId),t=(ui.f.task||'').trim();if(!t){toast('Escreva a tarefa');return}p.tasks.push({id:uid(),text:t,done:false,progress:0,responsible:(ui.f.taskResponsible||'').trim(),due:ui.f.taskDue||'',plannedCost:Math.max(0,num(ui.f.taskCost)),actualCost:0});ui.f.task='';ui.f.taskResponsible='';ui.f.taskDue='';ui.f.taskCost='';render();save();toast('Tarefa adicionada ao cronograma')},
-  addlabor(){const p=findIn(state.projects,ui.projectId),worker=(ui.f.laborWorker||'').trim(),hours=num(ui.f.laborHours),rate=num(ui.f.laborRate);if(!worker){toast('Informe o nome do trabalhador');return}if(hours<=0){toast('Informe as horas trabalhadas');return}if(rate<0){toast('O valor por hora não pode ser negativo');return}if(!Array.isArray(p.laborLogs))p.laborLogs=[];p.laborLogs.unshift({id:uid(),worker,role:(ui.f.laborRole||'').trim(),date:ui.f.laborDate||obToday(),hours,rate,work:(ui.f.laborWork||'').trim(),createdAt:new Date().toISOString()});['laborWorker','laborRole','laborDate','laborHours','laborRate','laborWork'].forEach(k=>delete ui.f[k]);render();save();toast('Jornada registrada')},
+  addlabor(){const p=findIn(state.projects,ui.projectId),worker=(ui.f.laborWorker||'').trim(),hours=num(ui.f.laborHours),rate=num(ui.f.laborRate);if(!worker){toast('Informe o nome do trabalhador');return}if(hours<=0){toast('Informe as horas trabalhadas');return}if(rate<0){toast('O valor por hora não pode ser negativo');return}if(!Array.isArray(p.laborLogs))p.laborLogs=[];if(!Array.isArray(state.workers))state.workers=[];if(!state.workers.some(x=>norm(x.name||x)===norm(worker))){state.workers.push({id:uid(),name:worker,role:(ui.f.laborRole||'').trim(),phone:'',email:'',document:'',rate,active:true});state.workers.sort((a,b)=>(a.name||'').localeCompare(b.name||'','pt-BR'))}p.laborLogs.unshift({id:uid(),worker,role:(ui.f.laborRole||'').trim(),date:ui.f.laborDate||obToday(),hours,rate,work:(ui.f.laborWork||'').trim(),createdAt:new Date().toISOString()});['laborWorker','laborRole','laborDate','laborHours','laborRate','laborWork'].forEach(k=>delete ui.f[k]);render();save();toast('Jornada registrada')},
   rmlabor(id){const p=findIn(state.projects,ui.projectId);if(!p)return;if(!confirm('Remover este registro de jornada?'))return;p.laborLogs=(p.laborLogs||[]).filter(x=>x.id!==id);render();save()},
   addissue(){const p=findIn(state.projects,ui.projectId),title=(ui.f.issueTitle||'').trim();if(!title){toast('Descreva a pendência');return}if(!Array.isArray(p.issues))p.issues=[];p.issues.unshift({id:uid(),title,category:ui.f.issueCategory||'Qualidade',priority:ui.f.issuePriority||'Normal',responsible:(ui.f.issueResponsible||'').trim(),due:ui.f.issueDue||'',note:(ui.f.issueNote||'').trim(),status:'aberta',createdAt:new Date().toISOString(),resolvedAt:null});['issueTitle','issueCategory','issuePriority','issueResponsible','issueDue','issueNote'].forEach(k=>delete ui.f[k]);render();save();toast('Pendência registrada')},
   toggleissue(id){const p=findIn(state.projects,ui.projectId),x=p&&(p.issues||[]).find(v=>v.id===id);if(!x)return;x.status=x.status==='resolvida'?'aberta':'resolvida';x.resolvedAt=x.status==='resolvida'?new Date().toISOString():null;render();save();toast(x.status==='resolvida'?'Pendência resolvida':'Pendência reaberta')},
   rmissue(id){const p=findIn(state.projects,ui.projectId);if(!p)return;if(!confirm('Remover esta pendência do histórico?'))return;p.issues=(p.issues||[]).filter(x=>x.id!==id);render();save()},
-  addexp(){const p=findIn(state.projects,ui.projectId),v=num(ui.f.ev);if(v<=0){toast('Digite o valor');return}p.expenses.unshift({id:uid(),desc:(ui.f.ed||'').trim(),cat:ui.f.ec||ECATS[0],value:v,date:new Date().toISOString()});ui.f.ed='';ui.f.ev='';render();save()},
+  async saveworkphotos(){const p=findIn(state.projects,ui.projectId);if(!p)return;const task=$('#workPhotoTask')?.value.trim()||'',note=$('#workPhotoNote')?.value.trim()||'',bf=$('#workPhotoBefore')?.files?.[0],af=$('#workPhotoAfter')?.files?.[0];if(!bf&&!af){toast('Selecione pelo menos uma foto');return}const compress=async file=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),scale=Math.min(1,1400/Math.max(im.width,im.height));c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',.72))};im.onerror=reject;im.src=r.result};r.onerror=reject;r.readAsDataURL(file)});try{const before=bf?await compress(bf):'',after=af?await compress(af):'';if(!Array.isArray(p.workPhotos))p.workPhotos=[];p.workPhotos.unshift({id:uid(),task,note,before,after,date:obToday()});save();render();toast('Fotos salvas na obra')}catch(e){toast('Não foi possível processar as fotos')}} ,
+  rmworkphotos(id){const p=findIn(state.projects,ui.projectId);if(!p)return;if(!confirm('Excluir este registro de fotos?'))return;p.workPhotos=(p.workPhotos||[]).filter(x=>x.id!==id);save();render()},
+  addexp(){const p=findIn(state.projects,ui.projectId),v=num(ui.f.ev);if(v<=0){toast('Digite o valor');return}const worker=(ui.f.ew||'').trim();if(worker&&!state.workers.some(x=>norm(x.name||x)===norm(worker))){state.workers.push({id:uid(),name:worker,role:'',phone:'',email:'',document:'',rate:0,active:true});state.workers.sort((a,b)=>(a.name||'').localeCompare(b.name||'','pt-BR'))}p.expenses.unshift({id:uid(),desc:(ui.f.ed||'').trim(),cat:ui.f.ec||ECATS[0],worker,value:v,date:(ui.f.edate||obToday())+'T12:00:00',createdAt:new Date().toISOString()});['ed','ev','ew'].forEach(k=>ui.f[k]='');ui.f.edate=obToday();render();save();toast('Despesa registrada')},
   rmexp(id){const p=findIn(state.projects,ui.projectId);p.expenses=p.expenses.filter(x=>x.id!==id);render();save()},
   addpay(){const p=findIn(state.projects,ui.projectId),v=num(ui.f.pv);if(v<=0){toast('Digite o valor');return}p.payments.unshift({id:uid(),desc:(ui.f.pd||'').trim(),value:v,date:new Date().toISOString()});ui.f.pd='';ui.f.pv='';render();save()},
   rmpay(id){const p=findIn(state.projects,ui.projectId);p.payments=p.payments.filter(x=>x.id!==id);render();save()},
@@ -2239,12 +2506,23 @@ const ACT={
     render();save();
   }
 };
+document.addEventListener('input',e=>{
+ const el=e.target;if(!el.matches('[data-worker-search]'))return;
+ ui.workerSearch=el.value;
+ document.querySelectorAll('#workerSearchResults').forEach(box=>{box.innerHTML=workerSearchHTML(ui.workerSearch)});
+});
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]');if(!el||el.type==='checkbox')return;
   const a=ACT[el.dataset.a];if(a)a(el.dataset.id,el);
 });
 document.addEventListener('change',e=>{
   const el=e.target;
+  if(el.id==='proReportProject'){ui.proReportProject=el.value;render();return}
+  if(el.id==='expenseReportScope'){ui.expReportScope=el.value;render();return}
+  if(el.id==='expenseReportWorker'){ui.expReportWorker=el.value;render();return}
+  if(el.id==='expenseReportCat'){ui.expReportCat=el.value;render();return}
+  if(el.id==='expenseReportFrom'){ui.expReportFrom=el.value;render();return}
+  if(el.id==='expenseReportTo'){ui.expReportTo=el.value;render();return}
   if(el.id==='manageProject'){ui.managePid=el.value;render();return}
   if(el.id==='reportMonth'){ui.reportMonth=el.value;render();return}
   if(el.matches('input[type=checkbox][data-a]')){const a=ACT[el.dataset.a];if(a)a(el.dataset.id,el);return}
@@ -2293,55 +2571,20 @@ document.addEventListener('input',e=>{
 function applyTheme(theme){document.documentElement.dataset.theme=theme;document.documentElement.style.colorScheme=theme;const b=document.getElementById('themeToggle');if(b){b.textContent=theme==='dark'?'☀':'◐';b.title=theme==='dark'?'Ativar tema claro':'Ativar tema escuro';b.setAttribute('aria-label',b.title)}try{localStorage.setItem('canteiro:theme',theme)}catch(e){}}
 try{applyTheme(localStorage.getItem('canteiro:theme')||'light')}catch(e){applyTheme('light')}
 document.getElementById('themeToggle')?.addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
+if('serviceWorker' in navigator && location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 /* ------------------------------------------------------------------ início */
 defaultState();
 render();
-
-window.CanteiroReady = (async () => {
-  try {
-    dlApi = (window.claude && claude.use)
-      ? await claude.use('downloads')
-      : anchorDl;
-  } catch (e) {
-    dlApi = window.claude ? null : anchorDl;
-  }
-
+(async()=>{
+  try{dlApi=(window.claude&&claude.use)?await claude.use('downloads'):anchorDl}catch(e){dlApi=window.claude?null:anchorDl}
   await initStore();
-  return true;
 })();
-
-/* Ponte entre o Canteiro e o armazenamento online */
-window.CanteiroBridge = {
-  obterDados: function () {
-    return snapshot();
-  },
-  carregarDados: function (dados) {
-    if (!dados || !dados.settings) {
-      throw new Error('Os dados recebidos não são válidos.');
-    }
-    state = normalize(dados);
-    render();
-  },
-  atualizarStatus: function (texto, erro) {
-    setStatus(texto, !!erro);
-  }
-};
 
 function updateMaterialCalc(){}
 </script>
-<script src="/vendor/qrcode.js"></script>
-<script src="/canteiro-pro.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 
 
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", function () {
-    navigator.serviceWorker.register("./sw.js")
-      .catch(function (error) {
-        console.error("Erro ao registrar o aplicativo:", error);
-      });
-  });
-}
-</script>
+
 </body>
 </html>
