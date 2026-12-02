@@ -33,6 +33,8 @@
 .worker-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .worker-actions{display:flex;gap:7px;flex-wrap:wrap}
 @media(max-width:440px){.pro-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.home-operations{margin-top:16px}.home-ops-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.home-ops-block{min-width:0;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--panel)}.home-ops-block .sechead{margin-bottom:8px}.home-ops-block .mini{align-items:flex-start}.home-ops-block .mini small{overflow-wrap:anywhere}.home-ops-block>.btn{margin-top:8px}@media(max-width:560px){.home-ops-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -375,6 +377,21 @@ h3.grp{font-size:14px;margin-top:10px;padding-top:8px;border-top:2px solid var(-
 .alerts-summary .empty{padding:9px 11px;font-size:12px;line-height:1.4}
 .alerts-summary.no-alerts .hint{display:none}
 @media(max-width:420px){.kpi-sub{gap:5px}.kpi-sub .kpi{padding:7px 6px}.kpi-sub .kpi .kh{font-size:9px}.kpi-sub .kpi b{font-size:15px}}
+/* Painel inteligente complementar: visão rápida sem alterar os módulos existentes */
+.home-radar{gap:11px}
+.home-radar-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.home-radar-kpi{padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-width:0}
+.home-radar-kpi small{display:block;color:var(--muted);font-size:10.5px;font-weight:800;letter-spacing:.055em;text-transform:uppercase}
+.home-radar-kpi b{display:block;margin-top:3px;font-family:var(--display);font-size:21px;font-weight:400;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.home-radar-kpi em{display:block;margin-top:2px;color:var(--muted);font-size:11px;font-style:normal}
+.home-radar-kpi.warn b{color:var(--red)}
+.home-radar-project{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+.home-radar-project:first-child{border-top:0;padding-top:0}
+.home-radar-project button{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:0;border:0;background:none;text-align:left;font-weight:700;color:var(--ink)}
+.home-radar-project button span:last-child{font-size:12px;color:var(--muted);white-space:nowrap}
+.home-radar-project .progress{height:8px}
+.home-radar-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:11px}
+@media(min-width:560px){.home-radar-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .sechead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sechead .link{font-size:13px;text-decoration:none;color:var(--orange);display:inline-flex;align-items:center;gap:4px}
 .sechead .link svg{width:14px;height:14px}
@@ -1679,6 +1696,31 @@ function workerSearchHTML(query){
 function workerSearchCard(){
  return `<section class="card" id="workerSearchCard"><h2>Buscar trabalhador</h2><p class="hint">Digite o nome ou parte do nome para localizar jornadas, horas, tarefas e menções no diário em todas as obras.</p><input class="search" type="search" data-worker-search placeholder="Ex.: João Silva" value="${esc(ui.workerSearch||'')}" autocomplete="off"><div id="workerSearchResults">${workerSearchHTML(ui.workerSearch||'')}</div></section>`;
 }
+function homeOperationsHTML(ps){
+ const today=obToday(),in7=obIso(obAdd(new Date(),7));
+ const allStages=ps.flatMap(p=>(p.stages||[]).map(s=>({p,s})).filter(({s})=>s.st!=='ok'&&s.end&&s.end<=in7)).sort((a,b)=>(a.s.end||'').localeCompare(b.s.end||''));
+ const stages=allStages.slice(0,5),stageLate=allStages.filter(({s})=>s.end<today);
+ const allOrders=ps.flatMap(p=>(p.purchaseOrders||[]).filter(o=>!['Recebido','Cancelado'].includes(o.status)).map(o=>({p,o})))
+   .sort((a,b)=>(a.o.delivery||'9999-99-99').localeCompare(b.o.delivery||'9999-99-99'));
+ const orders=allOrders.slice(0,5),orderLate=allOrders.filter(({o})=>o.delivery&&o.delivery<today);
+ const allStock=ps.flatMap(p=>(p.stock||[]).filter(m=>num(m.min)>0&&num(m.qty)<=num(m.min)).map(m=>({p,m})));
+ const stock=allStock.slice(0,5);
+ const allDiaries=ps.flatMap(p=>(p.diary||[]).map(d=>({p,d}))).sort((a,b)=>(b.d.date||'').localeCompare(a.d.date||''));
+ const diaries=allDiaries.slice(0,3);
+ const section=(title,count,body,empty,action,id)=>`<div class="home-ops-block"><div class="sechead"><h3>${title}</h3><span class="pill">${count}</span></div>${body||`<p class="hint">${empty}</p>`}<button class="btn sm ghost" data-a="quickproject" data-id="${id}">${action}</button></div>`;
+ const stageBody=stages.map(({p,s})=>`<div class="mini"><span><b>${esc(s.name||'Etapa sem nome')}</b><small style="display:block;color:var(--muted)">${esc(p.name)} · ${s.end&&s.end<today?'Atrasada':'Prazo '+obFd(s.end)}</small></span><span class="pill ${s.end&&s.end<today?'neg':'hot'}">${OB_ST[s.st]||'Pendente'}</span></div>`).join('');
+ const orderBody=orders.map(({p,o})=>`<div class="mini"><span><b>${esc(o.name||'Material')}</b><small style="display:block;color:var(--muted)">${esc(p.name)} · ${esc(o.supplier||'Fornecedor não informado')} · ${o.delivery?'Entrega '+obFd(o.delivery):'Sem previsão'}</small></span><span class="pill ${o.delivery&&o.delivery<today?'neg':''}">${esc(o.status||'Cotação')}</span></div>`).join('');
+ const stockBody=stock.map(({p,m})=>`<div class="mini"><span><b>${esc(m.name||'Material')}</b><small style="display:block;color:var(--muted)">${esc(p.name)} · mínimo ${qtyf(num(m.min))} ${esc(m.unit||'unidade')}</small></span><span class="pill neg">${qtyf(num(m.qty))} ${esc(m.unit||'unidade')}</span></div>`).join('');
+ const diaryBody=diaries.map(({p,d})=>`<div class="mini"><span><b>${esc(p.name)}</b><small style="display:block;color:var(--muted)">${d.date?obFd(d.date):'Sem data'} · ${esc(d.weather||'Clima não informado')}</small><small>${esc((d.notes||d.team||'Registro sem observações').slice(0,120))}</small></span><button class="btn sm ghost" data-a="openprojectdiary" data-id="${p.id}">Abrir</button></div>`).join('');
+ return `<section class="card home-operations"><div class="sechead"><h2>${ic('list-checks')} Acompanhamento integrado</h2><span class="pill">Todas as obras</span></div><p class="hint">Uma visão consolidada dos prazos, compras, materiais e registros recentes. Os dados continuam vinculados às respectivas obras.</p>
+ <div class="home-ops-grid">
+ ${section('Etapas do cronograma',stageLate.length?stageLate.length+' atrasadas':allStages.length+' próximas',stageBody,'Nenhuma etapa com prazo nos próximos 7 dias.','Ver cronogramas','stages')}
+ ${section('Compras e entregas',orderLate.length?orderLate.length+' atrasadas':allOrders.length+' pendentes',orderBody,'Nenhuma cotação ou entrega pendente.','Ver compras e estoque','materials')}
+ ${section('Estoque para reposição',allStock.length+' itens',stockBody,'Nenhum material abaixo do estoque mínimo.','Ver estoque','materials')}
+ ${section('Diários recentes',allDiaries.length+' registros',diaryBody,'Nenhum diário registrado até agora.','Abrir diário','diary')}
+ </div></section>`;
+}
+
 function screenHome(){
  const ps=state.projects.filter(p=>!p.ex);
  const bs=state.budgets.filter(b=>!b.ex);
@@ -1700,6 +1742,10 @@ function screenHome(){
  const soon=allOpen.filter(a=>{const d=dueD(a);return d&&d>=today&&d<=in7});
  const waiting=bs.filter(b=>b.status==='aguardando');
  const active=ps.filter(p=>p.status==='andamento');
+ const homeTasks=ps.flatMap(p=>(p.tasks||[]).map(t=>({p,t})));
+ const homeTasksDone=homeTasks.filter(({t})=>t.done||num(t.progress)>=100).length;
+ const homeTasksPct=homeTasks.length?Math.round(homeTasksDone/homeTasks.length*100):0;
+ const homeRadarProjects=active.slice().sort((a,b)=>num(a.progress)-num(b.progress)).slice(0,4);
  const ym=d=>{d=new Date(d);return d.getFullYear()*12+d.getMonth()};
  const approvedMonth=bs.filter(b=>b.status==='aprovado'&&ym(b.createdAt)===ym(new Date())).reduce((t,b)=>t+num(b.total),0);
  const goal=num(state.settings.goal);
@@ -1748,6 +1794,19 @@ function screenHome(){
   ${goal>0?`<div class="hero-goal"><div class="hg-row"><span>${ic('target').replace('<svg','<svg style="width:14px;height:14px;vertical-align:-2px;margin-right:4px"')}Meta do mês</span><span><b>${brl(approvedMonth)}</b> de ${brl(goal)}</span></div><div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Meta do mês"><i style="width:${pct}%"></i></div></div>`:''}
   <div class="hero-actions"><button class="btn yellow" data-a="tab" data-id="quote">${ic('plus')}Novo orçamento</button><button class="btn outline" data-a="newproj">${ic('hard-hat')}Nova obra</button></div>
  </section>
+ <section class="card home-radar" aria-label="Painel inteligente de gestão">
+  <div class="sechead"><h2>${ic('gauge')} Radar da gestão</h2><span class="pill">Visão rápida</span></div>
+  <p class="hint">Um resumo operacional para identificar rapidamente onde vale concentrar sua atenção.</p>
+  <div class="home-radar-grid">
+   <div class="home-radar-kpi"><small>Obras em andamento</small><b>${active.length}</b><em>${ps.length} obras cadastradas</em></div>
+   <div class="home-radar-kpi"><small>Propostas em negociação</small><b>${waiting.length}</b><em>${brl(waiting.reduce((a,b)=>a+num(b.total),0))} aguardando resposta</em></div>
+   <div class="home-radar-kpi"><small>Tarefas concluídas</small><b>${homeTasksDone}/${homeTasks.length}</b><em>${homeTasksPct}% do total registrado</em></div>
+   <div class="home-radar-kpi ${overdue.length?'warn':''}"><small>Contas vencidas</small><b>${overdue.length}</b><em>${brl(sumV(overdue))} pendentes</em></div>
+  </div>
+  <div><div class="sechead"><h3>Obras que merecem acompanhamento</h3><button class="link" data-a="tab" data-id="projects">Ver todas ${ic('chev')}</button></div>
+   ${homeRadarProjects.length?homeRadarProjects.map(p=>{const pr=Math.max(0,Math.min(100,num(p.progress))),t=projTotals(p),planned=num(p.plannedCost),used=planned>0?Math.round(t.sp/planned*100):null;return `<div class="home-radar-project"><button data-a="openproj" data-id="${p.id}"><span>${esc(p.name||'Obra sem nome')}</span><span>${pr}% concluída</span></button><div class="progress" role="progressbar" aria-valuenow="${pr}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de ${esc(p.name||'obra')}"><i style="width:${pr}%"></i></div><div class="home-radar-foot"><span>Gasto: ${brl(t.sp)}</span><span>${planned>0?'Custo previsto consumido: '+used+'%':'Custo previsto não informado'}</span></div></div>`}).join(''):'<div class="empty">Nenhuma obra em andamento. Quando houver obras ativas, elas aparecerão aqui.</div>'}
+  </div>
+ </section>
  <section class="card daily-command"><div class="sechead"><h2>Central do dia</h2><span class="pill">Rotina da obra</span></div><p class="hint">Acesse os registros mais usados sem navegar pelos menus.</p><div class="homegrid quick-work-grid"><button class="homecard" data-a="tab" data-id="finance"><span class="hc-top"><span class="homeicon">${ic('plus')}</span></span><b>Financeiro</b><small>Despesas, horas, vales e pagamentos</small><span class="homearrow">Abrir ${ic('arrow')}</span></button><button class="homecard" data-a="quickproject" data-id="diary"><span class="hc-top"><span class="homeicon">${ic('file-text')}</span></span><b>Diário de obra</b><small>Registrar serviços, equipe, clima e fotos</small><span class="homearrow">Registrar ${ic('arrow')}</span></button><button class="homecard" data-a="quickproject" data-id="labor"><span class="hc-top"><span class="homeicon">${ic('users')}</span></span><b>Horas da equipe</b><small>Presença, jornada e produtividade</small><span class="homearrow">Registrar ${ic('arrow')}</span></button><button class="homecard" data-a="quickproject" data-id="pay"><span class="hc-top"><span class="homeicon">${ic('wallet')}</span></span><b>Folha de pagamento</b><small>Vales, pagamentos e saldo individual</small><span class="homearrow">Consultar ${ic('arrow')}</span></button></div></section>
  <section class="card"><div class="sechead"><h2>Visão executiva da construtora</h2><span class="pill">Indicadores gerais</span></div>
   <div class="pro-kpi-grid"><div class="pro-kpi"><small>Obras ativas</small><b>${active.length}</b><em>De ${ps.length} cadastradas</em></div><div class="pro-kpi"><small>Contratos</small><b>${brl(contracts)}</b><em>Valor contratado</em></div><div class="pro-kpi"><small>Resultado estimado</small><b>${brl(projectProfit)}</b><em>Contratos − despesas lançadas</em></div><div class="pro-kpi ${workerDue>0?'warn':''}"><small>Folha pendente</small><b>${brl(workerDue)}</b><em>Saldo de todos os profissionais</em></div></div>
@@ -1785,6 +1844,7 @@ function screenHome(){
   ${ps.length?ps.map(p=>{const t=projTotals(p),planned=num(p.plannedCost),variance=t.sp-planned,used=planned>0?Math.round(t.sp/planned*100):null,cl=state.clients.find(c=>c.id===p.clientId);return `<article class="item"><div class="item-top"><div><b>${esc(p.name||'Obra sem nome')}</b><div class="meta">${esc(cl?.name||'Sem cliente')} · ${num(p.progress)}% executada</div></div><span class="pill ${planned>0&&variance>0?'neg':'hot'}">${planned>0?(variance>0?'Acima do previsto':'Dentro do previsto'):'Defina o custo'}</span></div><div class="grid2"><div class="meta">Custo previsto<br><b>${planned>0?brl(planned):'Não informado'}</b></div><div class="meta">Gasto registrado<br><b>${brl(t.sp)}</b></div>${planned>0?`<div class="meta">Diferença<br><b>${variance>0?'+':''}${brl(variance)}</b></div><div class="meta">Orçamento consumido<br><b>${used}%</b></div>`:''}</div>${planned>0?`<div class="progress" role="progressbar" aria-valuenow="${Math.min(100,Math.max(0,used))}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100,Math.max(0,used))}%;${used>100?'background:var(--red)':''}"></i></div>`:''}<button class="btn sm" data-a="openproj" data-id="${p.id}">Atualizar custo previsto</button></article>`}).join(''):'<div class="empty">Cadastre uma obra para acompanhar custos.</div>'}
  </section>
  ${executionDashboardHTML(ps)}
+ ${homeOperationsHTML(ps)}
  ${ps.some(p=>workerPayrollRows(p).length)?`<section class="card"><div class="sechead"><h2>Folha de pagamento da equipe</h2><span class="pill">Resumo geral</span></div>${ps.filter(p=>workerPayrollRows(p).length).map(p=>{const ws=workerPayrollRows(p),due=ws.reduce((a,w)=>a+w.balance,0);return `<article class="mini"><span><b>${esc(p.name)}</b><small style="display:block;color:var(--muted)">${ws.length} trabalhadores · ${qtyf(ws.reduce((a,w)=>a+w.hours,0))} horas</small></span><span class="v">${brl(due)}</span><button class="btn sm" data-a="openprojpay" data-id="${p.id}">Abrir</button></article>`}).join('')}</section>`:''}
  ${active.length?`<section class="card"><div class="sechead"><h2>Obras em andamento</h2><button class="link" data-a="tab" data-id="projects">Ver todas ${ic('chev')}</button></div><div class="recent">${active.slice(0,3).map(p=>{const pr=Math.max(0,Math.min(100,num(p.progress)));return`<button class="recent-row" data-a="openproj" data-id="${p.id}"><span class="ri">${ic('hard-hat')}</span><span class="rt"><b>${esc(p.name||'Obra sem nome')}</b><small>${esc(p.address||'Sem endereço')}</small></span><span class="rv">${pr}%<span class="progress"><i style="width:${pr}%"></i></span></span></button>`}).join('')}</div></section>`:''}
  ${recentB.length?`<section class="card"><div class="sechead"><h2>Últimos orçamentos</h2><button class="link" data-a="tab" data-id="list">Ver todos ${ic('chev')}</button></div><div class="recent">${recentB.map(b=>`<button class="recent-row" data-a="editb" data-id="${b.id}"><span class="ri">${ic('file-text')}</span><span class="rt"><b>Nº ${numLabel(b)} · ${esc(clientOf(b).name||'Sem cliente')}</b><small>${esc(b.workName||'Sem nome de obra')} · ${fdate(b.createdAt)}</small></span><span class="rv">${brl(b.total)}<span class="pill ${b.status}">${BSTATUS[b.status]}</span></span></button>`).join('')}</div></section>`:''}
@@ -2302,7 +2362,7 @@ const ACT={
       if(!Number.isInteger(index)||index<1||index>projects.length){toast('Número de obra inválido');return}
       p=projects[index-1];
     }
-    const routes={tasks:['projects','quick-tasks'],labor:['projects','quick-labor'],quality:['projects','quick-quality'],diary:['management','quick-diary'],materials:['management','quick-materials']};
+    const routes={tasks:['projects','quick-tasks'],stages:['projects','obstages'],labor:['projects','quick-labor'],pay:['team','worker-form'],quality:['projects','quick-quality'],diary:['management','quick-diary'],materials:['management','quick-materials']};
     const route=routes[id];if(!route)return;
     ui.projectId=route[0]==='projects'?p.id:null;ui.managePid=p.id;ui.tab=route[0];ui.confirm=null;ui.copyText=null;render();save();
     requestAnimationFrame(()=>{const target=document.getElementById(route[1]);if(target)target.scrollIntoView({behavior:'smooth',block:'start'})});
@@ -2467,6 +2527,7 @@ const ACT={
   selectproreport(id){ui.proReportType=id;render()},
   exportproreport(){const p=reportProject();exportOnePro(p,ui.proReportType||'pdf-sintetico')},
   registerworker(){const el=$('#workerRegisterName');const name=(el?.value||'').trim().replace(/\s+/g,' ');if(!name){toast('Digite o nome do trabalhador');el?.focus();return}if(!Array.isArray(state.workers))state.workers=[];if(state.workers.some(x=>norm(x.name||x)===norm(name))){toast('Este trabalhador já está cadastrado');return}state.workers.push({id:uid(),name,role:'',phone:'',email:'',document:'',rate:0,active:true});state.workers.sort((a,b)=>(a.name||'').localeCompare(b.name||'','pt-BR'));ui.expReportWorker=name;save();render();toast('Trabalhador cadastrado e disponível nos relatórios')},
+  workeradd(){ui.tab='team';ui.workerEditId=null;['workerName','workerRole','workerPhone','workerEmail','workerDocument','workerRate'].forEach(k=>delete ui.f[k]);render();requestAnimationFrame(()=>document.getElementById('worker-form')?.scrollIntoView({behavior:'smooth',block:'start'}))},
   workersave(){const name=String(ui.f.workerName||'').trim();if(!name){toast('Informe o nome do profissional');return}const payload={name,role:String(ui.f.workerRole||'').trim(),phone:String(ui.f.workerPhone||'').trim(),email:String(ui.f.workerEmail||'').trim(),document:String(ui.f.workerDocument||'').trim(),rate:Math.max(0,num(ui.f.workerRate)),active:true};let w=(state.workers||[]).find(x=>x.id===ui.workerEditId);if(w)Object.assign(w,payload);else{if((state.workers||[]).some(x=>norm(x.name)===norm(name))){toast('Este profissional já está cadastrado');return}state.workers.push({id:uid(),...payload})}['workerName','workerRole','workerPhone','workerEmail','workerDocument','workerRate'].forEach(k=>delete ui.f[k]);ui.workerEditId=null;save();render();toast('Cadastro da equipe salvo')},
   workereditform(id){const w=(state.workers||[]).find(x=>x.id===id);if(!w)return;ui.tab='team';ui.workerEditId=id;ui.f.workerName=w.name||'';ui.f.workerRole=w.role||'';ui.f.workerPhone=w.phone||'';ui.f.workerEmail=w.email||'';ui.f.workerDocument=w.document||'';ui.f.workerRate=w.rate||'';render();requestAnimationFrame(()=>document.getElementById('worker-form')?.scrollIntoView({behavior:'smooth',block:'start'}))},
   workereditcancel(){ui.workerEditId=null;['workerName','workerRole','workerPhone','workerEmail','workerDocument','workerRate'].forEach(k=>delete ui.f[k]);render()},
